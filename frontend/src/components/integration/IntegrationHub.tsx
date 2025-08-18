@@ -1,7 +1,7 @@
-
 import React, { useState, useEffect } from 'react';
 import { Link, Settings, CheckCircle, AlertCircle, Plus, Zap } from 'lucide-react';
-import { useApi } from '../../hooks/useApi';
+import { apiClient } from '../../config/api';
+import { useToast } from '../../hooks/useToast';
 
 interface Integration {
   id: string;
@@ -20,8 +20,9 @@ const IntegrationHub = () => {
   const [selectedType, setSelectedType] = useState<string>('all');
   const [showConnectModal, setShowConnectModal] = useState(false);
   const [selectedIntegration, setSelectedIntegration] = useState<Integration | null>(null);
+  const [loading, setLoading] = useState(false);
 
-  const { data, loading, error, request } = useApi();
+  const { showSuccess, showError } = useToast();
 
   const integrationTypes = [
     { key: 'all', label: 'All Integrations', count: integrations.length },
