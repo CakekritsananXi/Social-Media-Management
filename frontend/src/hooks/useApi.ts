@@ -1,83 +1,121 @@
 import { useState, useEffect, useCallback } from 'react';
-import { apiClient } from '../config/api';
+import { ApiClient } from '../config/api';
 
-interface ApiState<T> {
-  data: T | null;
-  loading: boolean;
-  error: string | null;
+interface UseApiOptions {
+  autoFetch?: boolean;
+  dependencies?: any[];
+  retryCount?: number;
+  retryDelay?: number;
 }
 
-export function useApi<T>(endpoint: string, dependencies: any[] = []) {
-  const [state, setState] = useState<ApiState<T>>({
-    data: null,
-    loading: true,
-    error: null,
-  });
-
-  const fetchData = useCallback(async () => {
-    setState(prev => ({ ...prev, loading: true, error: null }));
-
-    try {
-      const data = await apiClient.get<T>(endpoint);
-      setState({ data, loading: false, error: null });
-    } catch (error) {
-      setState({ 
-        data: null, 
-        loading: false, 
-        error: error instanceof Error ? error.message : 'Unknown error' 
-      });
-    }
-  }, [endpoint]);
-
-  useEffect(() => {
-    fetchData();
-  }, [fetchData, ...dependencies]);
-
-  return { ...state, refetch: fetchData };
+interface ApiError {
+  message: string;
+  status?: number;
+  code?: string;
 }
 
-export function useApiMutation<T, U = any>() {
-  const [state, setState] = useState<ApiState<T>>({
-    data: null,
-    loading: false,
-    error: null,
-  });
+export function useApi<T>(endpoint: string, options: UseApiOptions = {}) {
+  const [data, setData] = useState<T | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<ApiError | null>(null);
+  const [retryAttempt, setRetryAttempt] = useState(0);
 
-  const mutate = useCallback(async (
-    endpoint: string, 
-    method: 'POST' | 'PUT' | 'DELETE' = 'POST',
-    data?: U
-  ) => {
-    setState(prev => ({ ...prev, loading: true, error: null }));
+  const { autoFetch = true, dependencies = [], retryCount = 3, retryDelay = 1000 } = options;
 
-    try {
-      let result;
-      switch (method) {
-        case 'POST':
-          result = await apiClient.post<T>(endpoint, data);
-          break;
-        case 'PUT':
-          result = await apiClient.put<T>(endpoint, data);
-          break;
-        case 'DELETE':
-          result = await apiClient.delete<T>(endpoint);
-          break;
-      }
-
-      setState({ data: result, loading: false, error: null });
-      return result;
-    } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-      setState({ 
-        data: null, 
-        loading: false, 
-        error: errorMessage 
-      });
-      throw error;
+  const handleError = useCallback((err: any): ApiError => {
+    if (err.response) {
+      // Server responded with error status
+      return {
+        message: err.response.data?.message || `Server error: ${err.response.status}`,
+        status: err.response.status,
+        code: err.response.data?.code
+      };
+    } else if (err.request) {
+      // Network error
+      return {
+        message: 'Network error. Please check your connection.',
+        code: 'NETWORK_ERROR'
+      };
+    } else {
+      // Other error
+      return {
+        message: err.message || 'An unexpected error occurred',
+        code: 'UNKNOWN_ERROR'
+      };
     }
   }, []);
 
-  return { ...state, mutate };
+  const fetchData = useCallback(async (attempt = 0) => {
+    try {
+      setLoading(true);
+      setError(null);
+      const response = await ApiClient.get(endpoint);
+      setData(response);
+      setRetryAttempt(0);
+    } catch (err) {
+      const apiError = handleError(err);
+
+      // Retry logic for network errors or 5xx errors
+      if (attempt < retryCount && (
+        apiError.code === 'NETWORK_ERROR' || 
+        (apiError.status && apiError.status >= 500)
+      )) {
+        setTimeout(() => {
+          setRetryAttempt(attempt + 1);
+          fetchData(attempt + 1);
+        }, retryDelay * Math.pow(2, attempt)); // Exponential backoff
+      } else {
+        setError(apiError);
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, [endpoint, retryCount, retryDelay, handleError]);
+
+  const mutate = async (method: 'POST' | 'PUT' | 'DELETE', payload?: any) => {
+    try {
+      setLoading(true);
+      setError(null);
+      let response;
+
+      switch (method) {
+        case 'POST':
+          response = await ApiClient.post(endpoint, payload);
+          break;
+        case 'PUT':
+          response = await ApiClient.put(endpoint, payload);
+          break;
+        case 'DELETE':
+          response = await ApiClient.delete(endpoint);
+          break;
+      }
+
+      setData(response);
+      return response;
+    } catch (err) {
+      const apiError = handleError(err);
+      setError(apiError);
+      throw apiError;
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (autoFetch) {
+      fetchData();
+    }
+  }, [autoFetch, ...dependencies]);
+
+  return {
+    data,
+    loading,
+    error,
+    retryAttempt,
+    refetch: fetchData,
+    mutate,
+    clearError: () => setError(null)
+  };
 }
 
 // Specific hooks for different data types

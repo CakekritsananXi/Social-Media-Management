@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { DndProvider } from 'react-dnd';
 import { HTML5Backend } from 'react-dnd-html5-backend';
@@ -10,25 +10,28 @@ import Strategy from './pages/Strategy';
 import Library from './pages/Library';
 import Analytics from './pages/Analytics';
 import Collaboration from './pages/Collaboration';
+import ErrorBoundary from './components/ErrorBoundary';
 
 function App() {
   return (
     <DndProvider backend={HTML5Backend}>
       <Router>
-        <div className="min-h-screen bg-cream">
-          <Navigation />
-          <main className="transition-all duration-300 ease-in-out">
-            <Routes>
-              <Route path="/" element={<Dashboard />} />
-              <Route path="/calendar" element={<Calendar />} />
-              <Route path="/ideation" element={<Ideation />} />
-              <Route path="/strategy" element={<Strategy />} />
-              <Route path="/library" element={<Library />} />
-              <Route path="/analytics" element={<Analytics />} />
-              <Route path="/collaboration" element={<Collaboration />} />
-            </Routes>
-          </main>
-        </div>
+        <ErrorBoundary>
+          <div className="min-h-screen bg-cream">
+            <Navigation />
+            <main className="transition-all duration-300 ease-in-out">
+              <Routes>
+                <Route path="/" element={<Dashboard />} />
+                <Route path="/calendar" element={<Calendar />} />
+                <Route path="/ideation" element={<Ideation />} />
+                <Route path="/strategy" element={<Strategy />} />
+                <Route path="/library" element={<Library />} />
+                <Route path="/analytics" element={<Analytics />} />
+                <Route path="/collaboration" element={<Collaboration />} />
+              </Routes>
+            </main>
+          </div>
+        </ErrorBoundary>
       </Router>
     </DndProvider>
   );

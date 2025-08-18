@@ -1,4 +1,3 @@
-
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
 export const apiConfig = {
@@ -51,63 +50,143 @@ export const endpoints = {
   },
 };
 
-// HTTP client utility
-export class ApiClient {
+interface ApiResponse<T = any> {
+  data: T;
+  message?: string;
+  status: number;
+}
+
+interface ApiError extends Error {
+  status?: number;
+  code?: string;
+  response?: any;
+}
+
+class ApiClient {
   private baseURL: string;
-  
-  constructor(baseURL: string = API_BASE_URL) {
+  private requestInterceptors: Array<(config: RequestInit) => RequestInit> = [];
+  private responseInterceptors: Array<(response: Response) => Response> = [];
+
+  constructor(baseURL: string) {
     this.baseURL = baseURL;
   }
 
-  private async request<T>(
-    endpoint: string,
-    options: RequestInit = {}
-  ): Promise<T> {
+  addRequestInterceptor(interceptor: (config: RequestInit) => RequestInit) {
+    this.requestInterceptors.push(interceptor);
+  }
+
+  addResponseInterceptor(interceptor: (response: Response) => Response) {
+    this.responseInterceptors.push(interceptor);
+  }
+
+  private async request(endpoint: string, options: RequestInit = {}) {
     const url = `${this.baseURL}${endpoint}`;
-    
-    const config: RequestInit = {
-      ...options,
+
+    let config: RequestInit = {
       headers: {
         'Content-Type': 'application/json',
         ...options.headers,
       },
+      ...options,
     };
 
+    // Apply request interceptors
+    for (const interceptor of this.requestInterceptors) {
+      config = interceptor(config);
+    }
+
     try {
-      const response = await fetch(url, config);
-      
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+      let response = await fetch(url, config);
+
+      // Apply response interceptors
+      for (const interceptor of this.responseInterceptors) {
+        response = interceptor(response);
       }
-      
-      return await response.json();
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        const error: ApiError = new Error(
+          errorData.message || `HTTP error! status: ${response.status}`
+        );
+        error.status = response.status;
+        error.code = errorData.code;
+        error.response = response;
+        throw error;
+      }
+
+      const data = await response.json();
+      return data.data || data; // Handle both wrapped and unwrapped responses
     } catch (error) {
-      console.error('API request failed:', error);
+      if (error instanceof TypeError && error.message.includes('fetch')) {
+        // Network error
+        const networkError: ApiError = new Error('Network error. Please check your connection.');
+        networkError.code = 'NETWORK_ERROR';
+        throw networkError;
+      }
       throw error;
     }
   }
 
-  get<T>(endpoint: string): Promise<T> {
-    return this.request<T>(endpoint, { method: 'GET' });
+  async get(endpoint: string) {
+    return this.request(endpoint, { method: 'GET' });
   }
 
-  post<T>(endpoint: string, data?: any): Promise<T> {
-    return this.request<T>(endpoint, {
+  async post(endpoint: string, data: any) {
+    return this.request(endpoint, {
       method: 'POST',
-      body: data ? JSON.stringify(data) : undefined,
+      body: JSON.stringify(data),
     });
   }
 
-  put<T>(endpoint: string, data?: any): Promise<T> {
-    return this.request<T>(endpoint, {
+  async put(endpoint: string, data: any) {
+    return this.request(endpoint, {
       method: 'PUT',
-      body: data ? JSON.stringify(data) : undefined,
+      body: JSON.stringify(data),
     });
   }
 
-  delete<T>(endpoint: string): Promise<T> {
-    return this.request<T>(endpoint, { method: 'DELETE' });
+  async patch(endpoint: string, data: any) {
+    return this.request(endpoint, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async delete(endpoint: string) {
+    return this.request(endpoint, { method: 'DELETE' });
+  }
+
+  // File upload method
+  async upload(endpoint: string, file: File, additionalData?: Record<string, any>) {
+    const formData = new FormData();
+    formData.append('file', file);
+
+    if (additionalData) {
+      Object.entries(additionalData).forEach(([key, value]) => {
+        formData.append(key, String(value));
+      });
+    }
+
+    return this.request(endpoint, {
+      method: 'POST',
+      body: formData,
+      headers: {}, // Remove Content-Type to let browser set boundary
+    });
   }
 }
 
-export const apiClient = new ApiClient();
+const apiClient = new ApiClient(API_BASE_URL);
+
+// Add authentication interceptor
+apiClient.addRequestInterceptor((config) => {
+  const token = localStorage.getItem('authToken');
+  if (token) {
+    config.headers = {
+      ...config.headers,
+      Authorization: `Bearer ${token}`,
+    };
+  }
+  return config;
+});
+
+export { apiClient as ApiClient };
