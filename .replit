@@ -14,7 +14,7 @@ deploymentTarget = "autoscale"
 ignorePorts = false
 
 [workflows]
-runButton = "Start Backend"
+runButton = "Start Full Stack"
 
 [[workflows.workflow]]
 name = "Start Backend"
@@ -32,3 +32,16 @@ args = "node scripts/init-db.js"
 [[workflows.workflow.tasks]]
 task = "shell.exec"
 args = "npm start"
+
+[[workflows.workflow]]
+name = "Start Full Stack"
+author = 46574709
+mode = "parallel"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "cd backend/api && npm install && npm start"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "cd frontend && npm install && npm run dev -- --host 0.0.0.0 --port 3000"

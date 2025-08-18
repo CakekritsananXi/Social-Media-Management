@@ -17,6 +17,11 @@ const pool = new Pool({
 pool.connect((err, client, release) => {
   if (err) {
     console.error('Error connecting to database:', err);
+    // In production, you might want to exit or have a more robust fallback
+    if (process.env.NODE_ENV === 'production') {
+      console.error('Database connection failed. Exiting.');
+      process.exit(1);
+    }
   } else {
     console.log('Connected to database successfully');
     release();
@@ -62,29 +67,48 @@ app.use('/api/strategy', strategyRoutes);
 
 // Health check endpoint
 app.get('/health', (req, res) => {
-  res.status(200).json({ 
+  res.json({ 
     status: 'OK', 
     timestamp: new Date().toISOString(),
-    database: 'connected'
+    version: '1.0.0',
+    environment: process.env.NODE_ENV || 'development'
+  });
+});
+
+// API documentation endpoint
+app.get('/api', (req, res) => {
+  res.json({
+    name: 'Social Media Management Dashboard API',
+    version: '1.0.0',
+    endpoints: {
+      auth: '/api/auth',
+      content: '/api/content', 
+      analytics: '/api/analytics',
+      calendar: '/api/calendar',
+      collaboration: '/api/collaboration',
+      library: '/api/library',
+      strategy: '/api/strategy'
+    }
   });
 });
 
 // Error handling middleware
-app.use((err, req, res, next) => {
-  console.error(err.stack);
+app.use((error, req, res, next) => {
+  console.error('❌ Server Error:', error);
   res.status(500).json({ 
-    error: 'Internal Server Error',
-    message: process.env.NODE_ENV === 'development' ? err.message : 'Something went wrong!'
+    error: 'Internal server error',
+    message: process.env.NODE_ENV === 'development' ? error.message : 'Something went wrong'
   });
 });
 
 // 404 handler
 app.use('*', (req, res) => {
-  res.status(404).json({ error: 'Route not found' });
+  res.status(404).json({ error: 'Endpoint not found' });
 });
 
+// Start server
 app.listen(PORT, '0.0.0.0', () => {
-  console.log(`Server running on port ${PORT}`);
-  console.log(`Health check available at http://0.0.0.0:${PORT}/health`);
-  console.log(`API endpoints available at http://0.0.0.0:${PORT}/api`);
+  console.log(`🚀 Server running on port ${PORT}`);
+  console.log(`📚 Health check: http://localhost:${PORT}/health`);
+  console.log(`📖 API info: http://localhost:${PORT}/api`);
 });
