@@ -347,7 +347,37 @@ CREATE TABLE IF NOT EXISTS campaign_resources (
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- Add indexes for better performance
+-- Notification preferences table
+CREATE TABLE IF NOT EXISTS notification_preferences (
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER REFERENCES users(id) ON DELETE CASCADE UNIQUE,
+    email BOOLEAN DEFAULT true,
+    slack BOOLEAN DEFAULT false,
+    teams BOOLEAN DEFAULT false,
+    push BOOLEAN DEFAULT false,
+    deadlines BOOLEAN DEFAULT true,
+    approvals BOOLEAN DEFAULT true,
+    publications BOOLEAN DEFAULT true,
+    slack_webhook TEXT,
+    teams_webhook TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Notification history table
+CREATE TABLE IF NOT EXISTS notification_history (
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+    notification_type VARCHAR(50) NOT NULL,
+    channel VARCHAR(50) NOT NULL,
+    title VARCHAR(255) NOT NULL,
+    content TEXT,
+    status VARCHAR(50) DEFAULT 'sent',
+    sent_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    metadata JSONB DEFAULT '{}'
+);
+
+-- Create indexes for better performance
 CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
 CREATE INDEX IF NOT EXISTS idx_team_members_user_id ON team_members(user_id);
 CREATE INDEX IF NOT EXISTS idx_team_members_team_id ON team_members(team_id);
@@ -374,3 +404,10 @@ CREATE INDEX IF NOT EXISTS idx_tasks_status ON tasks(status);
 CREATE INDEX IF NOT EXISTS idx_goals_category ON goals(category);
 CREATE INDEX IF NOT EXISTS idx_milestones_goal_id ON milestones(goal_id);
 CREATE INDEX IF NOT EXISTS idx_milestones_status ON milestones(status);
+CREATE INDEX IF NOT EXISTS idx_notification_preferences_user_id ON notification_preferences(user_id);
+CREATE INDEX IF NOT EXISTS idx_notification_history_user_id ON notification_history(user_id);
+CREATE INDEX IF NOT EXISTS idx_notification_history_sent_at ON notification_history(sent_at);
+
+-- Create sample data (optional)
+-- INSERT INTO users (username, email, password_hash) VALUES ('demo', 'demo@example.com', 'hashed_password');
+-- INSERT INTO content_pillars (name, description, color, user_id) VALUES ('Education', 'Educational content', '#3B82F6', 1);

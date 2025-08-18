@@ -1,4 +1,3 @@
-
 import { useState, useEffect, useCallback } from 'react';
 import { apiClient } from '../config/api';
 import { useToast } from './useToast';
@@ -41,11 +40,11 @@ export function useApi<T = any>(
 
   const execute = useCallback(async (customEndpoint?: string, requestOptions: any = {}) => {
     const url = customEndpoint || endpoint;
-    
+
     setState(prev => ({ ...prev, loading: true, error: null }));
 
     let lastError: Error | null = null;
-    
+
     for (let attempt = 0; attempt <= retryAttempts; attempt++) {
       try {
         const response = await apiClient(url, {
@@ -64,7 +63,7 @@ export function useApi<T = any>(
         return response;
       } catch (error) {
         lastError = error as Error;
-        
+
         // Don't retry on 4xx errors (client errors)
         if (error instanceof Error && error.message.includes('4')) {
           break;
@@ -79,7 +78,7 @@ export function useApi<T = any>(
 
     setState(prev => ({ ...prev, loading: false, error: lastError }));
     onError?.(lastError!);
-    
+
     // Show user-friendly error message
     if (lastError) {
       const errorMessage = getErrorMessage(lastError);
@@ -109,7 +108,7 @@ export function useApi<T = any>(
 export function useContent(filters: any = {}) {
   const queryString = new URLSearchParams(filters).toString();
   const endpoint = `/content${queryString ? `?${queryString}` : ''}`;
-  
+
   return useApi(endpoint, {
     immediate: true,
     onError: (error) => {
@@ -172,10 +171,10 @@ export function useMutation<T = any>() {
     } catch (error) {
       const err = error as Error;
       setState(prev => ({ ...prev, loading: false, error: err }));
-      
+
       const errorMessage = getErrorMessage(err);
       addToast(errorMessage, 'error');
-      
+
       throw error;
     }
   }, [addToast]);
@@ -190,27 +189,27 @@ function getErrorMessage(error: Error): string {
   if (error.message.includes('Network Error')) {
     return 'Network error. Please check your connection and try again.';
   }
-  
+
   if (error.message.includes('401')) {
     return 'Authentication required. Please log in again.';
   }
-  
+
   if (error.message.includes('403')) {
     return 'You don\'t have permission to perform this action.';
   }
-  
+
   if (error.message.includes('404')) {
     return 'The requested resource was not found.';
   }
-  
+
   if (error.message.includes('429')) {
     return 'Too many requests. Please wait a moment and try again.';
   }
-  
+
   if (error.message.includes('500')) {
     return 'Server error. Please try again later.';
   }
-  
+
   return error.message || 'An unexpected error occurred.';
 }
 
@@ -223,7 +222,7 @@ export function useCachedApi<T = any>(
   options: UseApiOptions = {}
 ) {
   const cacheKey = endpoint + JSON.stringify(options);
-  
+
   const getCachedData = useCallback(() => {
     const cached = cache.get(cacheKey);
     if (cached && Date.now() - cached.timestamp < cached.ttl) {
@@ -261,3 +260,6 @@ export function useCachedApi<T = any>(
 
   return api;
 }
+
+export default useApi;
+export { apiClient };

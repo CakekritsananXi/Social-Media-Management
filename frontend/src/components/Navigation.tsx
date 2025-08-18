@@ -28,6 +28,7 @@ const Navigation = () => {
     { path: '/analytics', icon: BarChart3, label: 'Analytics' },
     { path: '/collaboration', icon: Users, label: 'Team' },
     { path: '/integrations', icon: Settings, label: 'Integrations' },
+    { path: '/settings', label: 'Settings', icon: Settings }
   ];
 
   return (

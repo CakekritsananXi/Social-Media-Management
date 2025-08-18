@@ -62,6 +62,7 @@ const aiRoutes = require('./routes/ai.js');
 const workflowRoutes = require('./routes/workflows.js');
 const taskRoutes = require('./routes/tasks.js');
 const goalRoutes = require('./routes/goals.js');
+const notificationRoutes = require('./routes/notifications.js');
 
 // Routes
 app.use('/api/auth', authRoutes);
@@ -75,6 +76,7 @@ app.use('/api/ai', aiRoutes);
 app.use('/api/workflows', workflowRoutes);
 app.use('/api/tasks', taskRoutes);
 app.use('/api/goals', goalRoutes);
+app.use('/api/notifications', notificationRoutes);
 const integrationsRoutes = require('./routes/integrations');
 app.use('/api/integrations', integrationsRoutes);
 
