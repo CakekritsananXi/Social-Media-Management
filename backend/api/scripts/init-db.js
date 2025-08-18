@@ -4,11 +4,7 @@ const path = require('path');
 
 // Database configuration - use a simpler connection for Replit
 const pool = new Pool({
-  host: process.env.DB_HOST || 'localhost',
-  port: process.env.DB_PORT || 5432,
-  database: process.env.DB_NAME || 'social_media_dashboard',
-  user: process.env.DB_USER || 'postgres',
-  password: process.env.DB_PASSWORD || 'postgres',
+  connectionString: process.env.DATABASE_URL || 'postgresql://postgres:postgres@localhost:5432/social_media_dashboard',
   ssl: false
 });
 
@@ -20,17 +16,10 @@ async function initializeDatabase() {
     await pool.query('SELECT NOW()');
     console.log('✅ Database connection successful');
 
-    // Read and execute schema
-    const schemaPath = path.join(__dirname, '../config/schema.sql');
-
-    if (!fs.existsSync(schemaPath)) {
-      console.log('⚠️ Schema file not found, creating basic schema...');
-      await createBasicSchema();
-    } else {
-      const schema = fs.readFileSync(schemaPath, 'utf8');
-      await pool.query(schema);
-      console.log('✅ Database schema created successfully');
-    }
+    // Create basic schema
+    console.log('⚠️ Creating basic schema...');
+    await createBasicSchema();
+    console.log('✅ Database schema created successfully');
 
     // Insert sample data
     await insertSampleData();
@@ -39,7 +28,8 @@ async function initializeDatabase() {
     console.log('🎉 Database initialization complete!');
   } catch (error) {
     console.error('❌ Database initialization failed:', error.message);
-    console.log('⚠️ Continuing without database initialization...');
+    console.log('⚠️ App will continue with mock data...');
+    // Don't exit, let the app handle missing database gracefully
   } finally {
     try {
       await pool.end();

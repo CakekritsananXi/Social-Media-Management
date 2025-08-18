@@ -582,4 +582,269 @@ router.post('/generate', async (req, res) => {
   }
 });
 
-export default router;
+// Publish content to social media platforms
+router.post('/publish', async (req, res) => {
+  try {
+    const { contentId, platforms } = req.body;
+
+    if (!contentId || !platforms || !Array.isArray(platforms)) {
+      return res.status(400).json({
+        success: false,
+        error: 'Content ID and platforms array are required'
+      });
+    }
+
+    // Get content details
+    const client = req.app.locals.db;
+    const contentResult = await client.query(
+      'SELECT * FROM content WHERE id = $1',
+      [contentId]
+    );
+
+    if (contentResult.rows.length === 0) {
+      return res.status(404).json({
+        success: false,
+        error: 'Content not found'
+      });
+    }
+
+    const content = contentResult.rows[0];
+
+    // Publish to social media platforms
+    const publishResults = await socialMedia.publishContent(content, platforms);
+
+    // Update content status
+    await client.query(
+      'UPDATE content SET status = $1, published_at = NOW() WHERE id = $2',
+      ['published', contentId]
+    );
+
+    res.json({
+      success: true,
+      data: {
+        contentId,
+        results: publishResults
+      }
+    });
+  } catch (error) {
+    console.error('Error publishing content:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to publish content'
+    });
+  }
+});
+
+// Schedule content for future publishing
+router.post('/schedule', async (req, res) => {
+  try {
+    const { contentId, platforms, scheduledDate } = req.body;
+
+    if (!contentId || !platforms || !scheduledDate) {
+      return res.status(400).json({
+        success: false,
+        error: 'Content ID, platforms, and scheduled date are required'
+      });
+    }
+
+    // Get content details
+    const client = req.app.locals.db;
+    const contentResult = await client.query(
+      'SELECT * FROM content WHERE id = $1',
+      [contentId]
+    );
+
+    if (contentResult.rows.length === 0) {
+      return res.status(404).json({
+        success: false,
+        error: 'Content not found'
+      });
+    }
+
+    const content = contentResult.rows[0];
+
+    // Schedule on social media platforms
+    const scheduleResults = await socialMedia.scheduleContent(content, platforms, scheduledDate);
+
+    // Update content with scheduled information
+    await client.query(
+      'UPDATE content SET status = $1, scheduled_date = $2 WHERE id = $3',
+      ['scheduled', scheduledDate, contentId]
+    );
+
+    res.json({
+      success: true,
+      data: {
+        contentId,
+        scheduledDate,
+        results: scheduleResults
+      }
+    });
+  } catch (error) {
+    console.error('Error scheduling content:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to schedule content'
+    });
+  }
+});
+
+// Get social media analytics
+router.get('/social-analytics', async (req, res) => {
+  try {
+    const { startDate, endDate } = req.query;
+
+    const analytics = await socialMedia.getAnalytics(startDate, endDate);
+
+    res.json({
+      success: true,
+      data: analytics
+    });
+  } catch (error) {
+    console.error('Error fetching social analytics:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to fetch social media analytics'
+    });
+  }
+});
+
+const socialMedia = new SocialMediaService();
+const aiService = new AIService();
+
+// AI Content Generation endpoints
+router.post('/ai/generate', async (req, res) => {
+  try {
+    const { prompt, options } = req.body;
+
+    if (!prompt) {
+      return res.status(400).json({
+        success: false,
+        error: 'Prompt is required'
+      });
+    }
+
+    const result = await aiService.generateContent(prompt, options);
+
+    res.json({
+      success: true,
+      data: result
+    });
+  } catch (error) {
+    console.error('Error generating AI content:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to generate content'
+    });
+  }
+});
+
+router.post('/ai/variations', async (req, res) => {
+  try {
+    const { content, count = 3 } = req.body;
+
+    if (!content) {
+      return res.status(400).json({
+        success: false,
+        error: 'Content is required'
+      });
+    }
+
+    const variations = await aiService.generateVariations(content, count);
+
+    res.json({
+      success: true,
+      data: variations
+    });
+  } catch (error) {
+    console.error('Error generating variations:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to generate variations'
+    });
+  }
+});
+
+router.post('/ai/optimize', async (req, res) => {
+  try {
+    const { content, platform } = req.body;
+
+    if (!content || !platform) {
+      return res.status(400).json({
+        success: false,
+        error: 'Content and platform are required'
+      });
+    }
+
+    const optimized = await aiService.optimizeForPlatform(content, platform);
+
+    res.json({
+      success: true,
+      data: {
+        original: content,
+        optimized,
+        platform
+      }
+    });
+  } catch (error) {
+    console.error('Error optimizing content:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to optimize content'
+    });
+  }
+});
+
+router.post('/ai/hashtags', async (req, res) => {
+  try {
+    const { content, platform, count = 10 } = req.body;
+
+    if (!content) {
+      return res.status(400).json({
+        success: false,
+        error: 'Content is required'
+      });
+    }
+
+    const hashtags = await aiService.generateHashtags(content, platform, count);
+
+    res.json({
+      success: true,
+      data: hashtags
+    });
+  } catch (error) {
+    console.error('Error generating hashtags:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to generate hashtags'
+    });
+  }
+});
+
+router.post('/ai/analyze', async (req, res) => {
+  try {
+    const { content } = req.body;
+
+    if (!content) {
+      return res.status(400).json({
+        success: false,
+        error: 'Content is required'
+      });
+    }
+
+    const analysis = await aiService.analyzeContent(content);
+
+    res.json({
+      success: true,
+      data: analysis
+    });
+  } catch (error) {
+    console.error('Error analyzing content:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to analyze content'
+    });
+  }
+});
+
+module.exports = router;

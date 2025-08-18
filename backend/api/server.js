@@ -3,6 +3,8 @@ const cors = require('cors');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 const { Pool } = require('pg');
+const http = require('http');
+const WebSocketService = require('./services/websocket');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -106,9 +108,17 @@ app.use('*', (req, res) => {
   res.status(404).json({ error: 'Endpoint not found' });
 });
 
+// Create HTTP server and initialize WebSocket
+const server = http.createServer(app);
+const wsService = new WebSocketService(server);
+
+// Make WebSocket service available to routes
+app.locals.wsService = wsService;
+
 // Start server
-app.listen(PORT, '0.0.0.0', () => {
+server.listen(PORT, '0.0.0.0', () => {
   console.log(`🚀 Server running on port ${PORT}`);
   console.log(`📚 Health check: http://localhost:${PORT}/health`);
   console.log(`📖 API info: http://localhost:${PORT}/api`);
+  console.log(`🔌 WebSocket server ready for real-time features`);
 });
