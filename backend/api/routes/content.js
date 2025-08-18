@@ -230,41 +230,54 @@ router.post('/generate', authenticateToken, async (req, res) => {
       });
     }
 
-    // Mock AI generation response
-    const variations = [
-      {
-        title: `${content_type || 'Post'} about ${prompt}`,
-        content: `Here's an engaging ${content_type || 'post'} about ${prompt}. This content is optimized for ${platform || 'social media'} and targets ${target_audience || 'general audience'} with a ${tone || 'professional'} tone.`,
-        hashtags: ['#innovation', '#technology', '#growth'],
-        tone_analysis: {
-          score: 0.8,
-          primary_tone: tone || 'professional',
-          engagement_prediction: 'high'
+    // Check if OpenAI API key is configured
+    if (!process.env.OPENAI_API_KEY) {
+      console.warn('OpenAI API key not configured, using mock response');
+      
+      // Fallback to mock response
+      const variations = [
+        {
+          title: `${content_type || 'Post'} about ${prompt}`,
+          content: `Here's an engaging ${content_type || 'post'} about ${prompt}. This content is optimized for ${platform || 'social media'} and targets ${target_audience || 'general audience'} with a ${tone || 'professional'} tone.`,
+          hashtags: ['#innovation', '#technology', '#growth'],
+          tone_analysis: {
+            score: 0.8,
+            primary_tone: tone || 'professional',
+            engagement_prediction: 'high'
+          }
         }
-      },
-      {
-        title: `Alternative ${content_type || 'Post'} - ${prompt}`,
-        content: `Another perspective on ${prompt}. This version takes a different approach while maintaining the ${tone || 'professional'} tone and engaging the ${target_audience || 'target audience'}.`,
-        hashtags: ['#insights', '#business', '#strategy'],
-        tone_analysis: {
-          score: 0.75,
-          primary_tone: tone || 'professional',
-          engagement_prediction: 'medium-high'
-        }
-      }
-    ];
+      ];
+
+      return res.json({
+        prompt,
+        platform,
+        variations,
+        generated_at: new Date().toISOString(),
+        mock: true
+      });
+    }
+
+    // Use real OpenAI service
+    const openAIService = (await import('../services/openAIService.js')).default;
+    
+    const result = await openAIService.generateContent(prompt, {
+      platform,
+      contentType: content_type,
+      tone,
+      targetAudience: target_audience
+    });
 
     res.json({
       prompt,
       platform,
-      variations,
-      generated_at: new Date().toISOString()
+      ...result
     });
   } catch (error) {
     console.error('Error generating AI content:', error);
     res.status(500).json({
       error: 'Failed to generate content',
-      code: 'AI_GENERATION_ERROR'
+      code: 'AI_GENERATION_ERROR',
+      details: error.message
     });
   }
 });

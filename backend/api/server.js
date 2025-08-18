@@ -50,15 +50,17 @@ const limiter = rateLimit({
 });
 app.use(limiter);
 
-// Routes
-const authRoutes = require('./routes/auth');
-const contentRoutes = require('./routes/content');
-const analyticsRoutes = require('./routes/analytics');
-const calendarRoutes = require('./routes/calendar');
-const collaborationRoutes = require('./routes/collaboration');
-const libraryRoutes = require('./routes/library');
-const strategyRoutes = require('./routes/strategy');
+// Import routes
+const authRoutes = require('./routes/auth.js');
+const contentRoutes = require('./routes/content.js');
+const analyticsRoutes = require('./routes/analytics.js');
+const calendarRoutes = require('./routes/calendar.js');
+const collaborationRoutes = require('./routes/collaboration.js');
+const libraryRoutes = require('./routes/library.js');
+const strategyRoutes = require('./routes/strategy.js');
+const aiRoutes = require('./routes/ai.js');
 
+// Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/content', contentRoutes);
 app.use('/api/analytics', analyticsRoutes);
@@ -66,6 +68,7 @@ app.use('/api/calendar', calendarRoutes);
 app.use('/api/collaboration', collaborationRoutes);
 app.use('/api/library', libraryRoutes);
 app.use('/api/strategy', strategyRoutes);
+app.use('/api/ai', aiRoutes);
 
 // Health check endpoint
 app.get('/health', (req, res) => {
@@ -89,7 +92,8 @@ app.get('/api', (req, res) => {
       calendar: '/api/calendar',
       collaboration: '/api/collaboration',
       library: '/api/library',
-      strategy: '/api/strategy'
+      strategy: '/api/strategy',
+      ai: '/api/ai'
     }
   });
 });
