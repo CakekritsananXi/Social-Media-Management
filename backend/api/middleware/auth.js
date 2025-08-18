@@ -1,4 +1,3 @@
-
 import jwt from 'jsonwebtoken';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'fallback-secret-key';
@@ -8,7 +7,7 @@ export const authenticateToken = (req, res, next) => {
   const token = authHeader && authHeader.split(' ')[1];
 
   if (!token) {
-    return res.status(401).json({ 
+    return res.status(401).json({
       error: 'Access token required',
       code: 'MISSING_TOKEN'
     });
@@ -16,12 +15,12 @@ export const authenticateToken = (req, res, next) => {
 
   jwt.verify(token, JWT_SECRET, (err, user) => {
     if (err) {
-      return res.status(403).json({ 
+      return res.status(403).json({
         error: 'Invalid or expired token',
         code: 'INVALID_TOKEN'
       });
     }
-    
+
     req.user = user;
     next();
   });
@@ -42,7 +41,7 @@ export const optionalAuth = (req, res, next) => {
       }
     });
   }
-  
+
   next();
 };
 
@@ -50,7 +49,7 @@ export const optionalAuth = (req, res, next) => {
 export const requireRole = (roles) => {
   return (req, res, next) => {
     if (!req.user) {
-      return res.status(401).json({ 
+      return res.status(401).json({
         error: 'Authentication required',
         code: 'AUTH_REQUIRED'
       });
@@ -60,7 +59,7 @@ export const requireRole = (roles) => {
     const hasRole = roles.some(role => userRoles.includes(role));
 
     if (!hasRole) {
-      return res.status(403).json({ 
+      return res.status(403).json({
         error: 'Insufficient permissions',
         code: 'INSUFFICIENT_PERMISSIONS',
         required: roles,
