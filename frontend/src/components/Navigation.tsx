@@ -61,7 +61,8 @@ const Navigation = () => {
           <div className="md:hidden">
             <button
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              className="p-2 rounded-xl text-neutral-600 hover:text-sage hover:bg-sage/5 transition-all duration-250"
+              className="p-3 rounded-xl text-neutral-600 hover:text-sage hover:bg-sage/5 transition-all duration-250 touch-manipulation"
+              aria-label="Toggle navigation menu"
             >
               <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 {isMobileMenuOpen ? (
@@ -77,22 +78,22 @@ const Navigation = () => {
         {/* Mobile Navigation Menu */}
         {isMobileMenuOpen && (
           <div className="md:hidden border-t border-neutral-200/50 bg-white/95 backdrop-blur-sm">
-            <div className="px-2 pt-2 pb-3 space-y-1">
+            <div className="px-3 pt-3 pb-safe space-y-2">
               {navItems.map(({ path, icon: Icon, label }) => (
                 <NavLink
                   key={path}
                   to={path}
                   onClick={() => setIsMobileMenuOpen(false)}
                   className={({ isActive }) =>
-                    `flex items-center space-x-3 px-3 py-3 rounded-xl text-base font-medium transition-all duration-250 ${
+                    `flex items-center space-x-4 px-4 py-4 rounded-xl text-base font-medium transition-all duration-250 touch-manipulation min-h-[48px] ${
                       isActive
                         ? 'bg-sage text-white shadow-sm'
-                        : 'text-neutral-600 hover:text-sage hover:bg-sage/5'
+                        : 'text-neutral-600 hover:text-sage hover:bg-sage/5 active:bg-sage/10'
                     }`
                   }
                 >
-                  <Icon className="w-5 h-5" />
-                  <span>{label}</span>
+                  <Icon className="w-6 h-6 flex-shrink-0" />
+                  <span className="flex-1">{label}</span>
                 </NavLink>
               ))}
             </div>

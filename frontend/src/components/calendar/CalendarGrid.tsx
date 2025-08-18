@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useDrop } from 'react-dnd';
 import { format, addDays, startOfWeek, endOfWeek, eachDayOfInterval } from 'date-fns';
+import { ChevronLeft, ChevronRight } from 'lucide-react'; // Assuming these are imported
 
 interface CalendarGridProps {
   view: 'month' | 'week' | 'day';
@@ -18,7 +19,7 @@ const CalendarGrid: React.FC<CalendarGridProps> = ({ view, currentDate, onDateCl
     const lastDay = new Date(year, month + 1, 0);
     const startDate = new Date(firstDay);
     startDate.setDate(startDate.getDate() - firstDay.getDay());
-    
+
     const days = [];
     for (let i = 0; i < 42; i++) {
       const day = new Date(startDate);
@@ -85,15 +86,15 @@ const CalendarGrid: React.FC<CalendarGridProps> = ({ view, currentDate, onDateCl
                 {format(day, 'EEE')}
               </div>
               <div className={`text-lg font-semibold mt-1 ${
-                day.toDateString() === new Date().toDateString() 
-                  ? 'text-sage' 
+                day.toDateString() === new Date().toDateString()
+                  ? 'text-sage'
                   : 'text-neutral-700'
               }`}>
                 {format(day, 'd')}
               </div>
             </div>
           ))}
-          
+
           {Array.from({ length: 24 }, (_, hour) => (
             <React.Fragment key={hour}>
               <div className="p-2 text-xs text-neutral-500 text-right border-r border-neutral-100">
@@ -120,7 +121,7 @@ const CalendarGrid: React.FC<CalendarGridProps> = ({ view, currentDate, onDateCl
             {format(currentDate, 'EEEE, MMMM d, yyyy')}
           </h3>
         </div>
-        
+
         <div className="grid grid-cols-2 gap-1">
           <div className="space-y-1">
             {Array.from({ length: 24 }, (_, hour) => (
@@ -186,10 +187,10 @@ const CalendarDay: React.FC<CalendarDayProps> = ({ date, isCurrentMonth, isToday
       }`}
     >
       <div className={`text-sm font-medium mb-2 ${
-        isToday 
+        isToday
           ? 'w-5 h-5 sm:w-6 sm:h-6 bg-sage text-white rounded-full flex items-center justify-center text-xs'
-          : isCurrentMonth 
-            ? 'text-neutral-900' 
+          : isCurrentMonth
+            ? 'text-neutral-900'
             : 'text-neutral-400'
       }`}>
         {date.getDate()}

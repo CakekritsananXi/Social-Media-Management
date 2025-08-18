@@ -90,7 +90,7 @@ const AssetGrid = () => {
   };
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-3 sm:gap-4">
       {assets.map((asset) => (
         <div
           key={asset.id}
@@ -109,17 +109,17 @@ const AssetGrid = () => {
                 {getTypeIcon(asset.type)}
               </div>
             )}
-            
+
             {/* Overlay */}
             <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-all duration-200 flex items-center justify-center opacity-0 group-hover:opacity-100">
               <div className="flex items-center space-x-2">
-                <button 
+                <button
                   onClick={() => handleDownload(asset)}
                   className="p-2 bg-white/90 rounded-lg hover:bg-white transition-colors duration-200"
                 >
                   <Download className="w-4 h-4 text-neutral-700" />
                 </button>
-                <button 
+                <button
                   onClick={() => handleStar(asset.id)}
                   className="p-2 bg-white/90 rounded-lg hover:bg-white transition-colors duration-200"
                 >

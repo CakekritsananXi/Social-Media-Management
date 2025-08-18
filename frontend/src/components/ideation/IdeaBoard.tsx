@@ -91,7 +91,7 @@ const IdeaBoard = () => {
         {ideas.map((idea) => (
           <div
             key={idea.id}
-            className="p-4 border border-neutral-200 rounded-xl hover:border-neutral-300 transition-all duration-200 hover:shadow-soft group"
+            className="bg-white rounded-xl p-4 sm:p-6 shadow-soft border border-neutral-100 hover:shadow-medium hover:border-neutral-200 active:shadow-medium active:scale-[0.98] transition-all duration-250 cursor-pointer touch-manipulation"
           >
             <div className="flex items-start justify-between mb-3">
               <div className="flex-1">

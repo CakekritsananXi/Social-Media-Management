@@ -40,10 +40,10 @@ const RecentActivity = () => {
   return (
     <div className="bg-white rounded-2xl p-6 shadow-soft border border-neutral-100">
       <h2 className="text-lg font-semibold text-neutral-900 mb-6">Recent Activity</h2>
-      
+
       <div className="space-y-4">
         {activities.map((activity, index) => (
-          <div key={index} className="flex items-start space-x-3">
+          <div key={index} className="flex items-start space-x-3 p-4 rounded-xl hover:bg-neutral-50 active:bg-neutral-100 transition-colors duration-200 touch-manipulation min-h-[64px]">
             <div className={`w-8 h-8 rounded-lg bg-neutral-100 flex items-center justify-center flex-shrink-0`}>
               <activity.icon className={`w-4 h-4 ${activity.color}`} />
             </div>

@@ -14,7 +14,7 @@ const Dashboard = () => {
       </div>
 
       {/* Stats Overview */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-8">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-6 sm:mb-8">
         <div className="bg-white rounded-2xl p-6 shadow-soft border border-neutral-100 hover:shadow-medium transition-shadow duration-250">
           <div className="flex items-center justify-between mb-3">
             <div className="w-10 h-10 bg-sage/10 rounded-xl flex items-center justify-center">
@@ -60,13 +60,13 @@ const Dashboard = () => {
         </div>
       </div>
 
-      {/* Main Content Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8">
+      {/* Main Content */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6 lg:gap-8">
         <div className="lg:col-span-2 space-y-8">
           <QuickActions />
           <ContentPillars />
         </div>
-        
+
         <div className="space-y-6 lg:space-y-8">
           <UpcomingDeadlines />
           <RecentActivity />

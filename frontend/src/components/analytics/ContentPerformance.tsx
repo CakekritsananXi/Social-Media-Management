@@ -62,7 +62,7 @@ const ContentPerformance = () => {
         {topContent.map((content, index) => (
           <div
             key={index}
-            className="p-4 border border-neutral-200 rounded-xl hover:border-neutral-300 transition-all duration-200 hover:shadow-soft"
+            className="p-4 sm:p-5 border border-neutral-200 rounded-xl hover:border-neutral-300 active:border-neutral-400 transition-all duration-200 hover:shadow-soft touch-manipulation"
           >
             <div className="flex items-start justify-between mb-3">
               <div className="flex-1">
