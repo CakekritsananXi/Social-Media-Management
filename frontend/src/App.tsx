@@ -11,6 +11,7 @@ import Integrations from './pages/Integrations';
 import Library from './pages/Library';
 import Analytics from './pages/Analytics';
 import Collaboration from './pages/Collaboration';
+import Strategy from './pages/Strategy';
 import ErrorBoundary from './components/ErrorBoundary';
 
 function App() {
@@ -25,6 +26,7 @@ function App() {
                 <Route path="/" element={<Dashboard />} />
                 <Route path="/calendar" element={<Calendar />} />
                 <Route path="/ideation" element={<Ideation />} />
+                <Route path="/strategy" element={<Strategy />} />
                 <Route path="/tracking" element={<Tracking />} />
           <Route path="/integrations" element={<Integrations />} />
                 <Route path="/library" element={<Library />} />

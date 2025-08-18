@@ -191,3 +191,4 @@ api.addRequestInterceptor((config) => {
 
 export const apiClient = api;
 export { api };
+export default api;

@@ -233,7 +233,7 @@ router.post('/generate', authenticateToken, async (req, res) => {
     // Check if OpenAI API key is configured
     if (!process.env.OPENAI_API_KEY) {
       console.warn('OpenAI API key not configured, using mock response');
-      
+
       // Fallback to mock response
       const variations = [
         {
@@ -259,7 +259,7 @@ router.post('/generate', authenticateToken, async (req, res) => {
 
     // Use real OpenAI service
     const openAIService = (await import('../services/openAIService.js')).default;
-    
+
     const result = await openAIService.generateContent(prompt, {
       platform,
       contentType: content_type,
@@ -353,7 +353,6 @@ router.get('/:id/analytics', authenticateToken, async (req, res) => {
   }
 });
 
-export default router;
 // Get content templates
 router.get('/templates', authenticateToken, async (req, res) => {
   try {
@@ -366,7 +365,7 @@ router.get('/templates', authenticateToken, async (req, res) => {
       LEFT JOIN users u ON ct.created_by = u.id
       WHERE (ct.is_public = true OR ct.created_by = $1)
     `;
-    
+
     const params = [req.user.id];
     let paramIndex = 2;
 
@@ -395,14 +394,14 @@ router.get('/templates', authenticateToken, async (req, res) => {
 // Create content template
 router.post('/templates', authenticateToken, async (req, res) => {
   try {
-    const { 
-      name, 
-      description, 
-      category, 
-      content, 
-      platforms, 
-      tags, 
-      isPublic 
+    const {
+      name,
+      description,
+      category,
+      content,
+      platforms,
+      tags,
+      isPublic
     } = req.body;
     const db = req.app.locals.db;
 
@@ -411,9 +410,9 @@ router.post('/templates', authenticateToken, async (req, res) => {
     }
 
     const result = await db.query(
-      `INSERT INTO content_templates 
-       (name, description, category, content, platforms, tags, is_public, created_by, created_at, updated_at) 
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW(), NOW()) 
+      `INSERT INTO content_templates
+       (name, description, category, content, platforms, tags, is_public, created_by, created_at, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW(), NOW())
        RETURNING *`,
       [
         name,
