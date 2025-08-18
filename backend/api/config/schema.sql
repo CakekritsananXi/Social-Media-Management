@@ -193,7 +193,42 @@ CREATE TABLE IF NOT EXISTS ideas (
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- Indexes for better performance
+-- Workflow Management Tables
+CREATE TABLE IF NOT EXISTS workflows (
+  id SERIAL PRIMARY KEY,
+  name VARCHAR(255) NOT NULL,
+  description TEXT,
+  priority VARCHAR(50) DEFAULT 'medium',
+  status VARCHAR(50) DEFAULT 'draft',
+  user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS workflow_steps (
+  id SERIAL PRIMARY KEY,
+  workflow_id INTEGER REFERENCES workflows(id) ON DELETE CASCADE,
+  name VARCHAR(255) NOT NULL,
+  assignee_id INTEGER REFERENCES users(id),
+  duration VARCHAR(50),
+  order_index INTEGER,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS workflow_tasks (
+  id SERIAL PRIMARY KEY,
+  workflow_id INTEGER REFERENCES workflows(id) ON DELETE CASCADE,
+  step_id INTEGER REFERENCES workflow_steps(id),
+  content_id INTEGER REFERENCES content(id),
+  assignee_id INTEGER REFERENCES users(id),
+  status VARCHAR(50) DEFAULT 'pending',
+  feedback TEXT,
+  completed_at TIMESTAMP,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Add indexes for better performance
 CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
 CREATE INDEX IF NOT EXISTS idx_team_members_user_id ON team_members(user_id);
 CREATE INDEX IF NOT EXISTS idx_team_members_team_id ON team_members(team_id);
@@ -213,3 +248,5 @@ CREATE INDEX IF NOT EXISTS idx_assets_folder_id ON assets(folder_id);
 CREATE INDEX IF NOT EXISTS idx_strategic_goals_user_id ON strategic_goals(user_id);
 CREATE INDEX IF NOT EXISTS idx_content_briefs_user_id ON content_briefs(user_id);
 CREATE INDEX IF NOT EXISTS idx_ideas_user_id ON ideas(user_id);
+CREATE INDEX IF NOT EXISTS idx_workflows_user_id ON workflows(user_id);
+CREATE INDEX IF NOT EXISTS idx_workflow_tasks_status ON workflow_tasks(status);

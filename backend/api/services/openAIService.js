@@ -1,205 +1,333 @@
 
-import OpenAI from 'openai';
+const OpenAI = require('openai');
 
 class OpenAIService {
   constructor() {
     this.client = new OpenAI({
-      apiKey: process.env.OPENAI_API_KEY,
+      apiKey: process.env.OPENAI_API_KEY || 'demo-key'
     });
-    this.defaultModel = 'gpt-4-turbo-preview';
+    this.isDemo = !process.env.OPENAI_API_KEY || process.env.OPENAI_API_KEY === 'demo-key';
   }
 
   async generateContent(prompt, options = {}) {
+    if (this.isDemo) {
+      return this.generateDemoContent(prompt, options);
+    }
+
     try {
       const {
+        contentType = 'social-post',
         platform = 'general',
-        contentType = 'post',
         tone = 'professional',
-        targetAudience = 'general',
-        maxTokens = 1000,
-        temperature = 0.7
+        length = 'medium',
+        brandVoice = {},
+        targetAudience = 'general'
       } = options;
 
-      const systemPrompt = this.buildSystemPrompt(platform, contentType, tone, targetAudience);
+      const systemPrompt = this.buildSystemPrompt(contentType, platform, tone, brandVoice, targetAudience);
+      const userPrompt = this.buildUserPrompt(prompt, contentType, length);
 
       const completion = await this.client.chat.completions.create({
-        model: this.defaultModel,
+        model: 'gpt-4-turbo-preview',
         messages: [
           { role: 'system', content: systemPrompt },
-          { role: 'user', content: prompt }
+          { role: 'user', content: userPrompt }
         ],
-        max_tokens: maxTokens,
-        temperature: temperature,
-        n: 3, // Generate 3 variations
+        temperature: 0.7,
+        max_tokens: this.getMaxTokens(length),
       });
 
-      return {
-        variations: completion.choices.map((choice, index) => ({
-          id: index + 1,
-          content: choice.message.content,
-          score: this.calculateQualityScore(choice.message.content),
-          hashtags: this.extractHashtags(choice.message.content),
-          engagement_prediction: this.predictEngagement(choice.message.content, platform)
-        })),
-        usage: completion.usage,
-        generated_at: new Date().toISOString()
-      };
+      const content = completion.choices[0].message.content;
+      return this.formatResponse(content, contentType, platform);
     } catch (error) {
-      console.error('OpenAI API Error:', error);
-      throw new Error(`Failed to generate content: ${error.message}`);
+      console.error('OpenAI API error:', error);
+      throw new Error('Failed to generate content');
     }
   }
 
-  async generateHashtags(content, platform = 'general', count = 10) {
+  async generateContentVariations(baseContent, options = {}) {
+    if (this.isDemo) {
+      return this.generateDemoVariations(baseContent, options);
+    }
+
     try {
-      const prompt = `Generate ${count} relevant hashtags for this ${platform} content: "${content}". Return only hashtags separated by spaces, starting with #.`;
+      const { platform, tone, count = 3 } = options;
+      const variations = [];
+
+      for (let i = 0; i < count; i++) {
+        const completion = await this.client.chat.completions.create({
+          model: 'gpt-4-turbo-preview',
+          messages: [
+            {
+              role: 'system',
+              content: `You are a social media content expert. Create variations of the provided content while maintaining the core message. Adapt for ${platform} platform with a ${tone} tone.`
+            },
+            {
+              role: 'user',
+              content: `Create a variation of this content: ${baseContent}`
+            }
+          ],
+          temperature: 0.8,
+          max_tokens: 500,
+        });
+
+        variations.push({
+          id: i + 1,
+          content: completion.choices[0].message.content,
+          platform,
+          tone
+        });
+      }
+
+      return variations;
+    } catch (error) {
+      console.error('OpenAI API error:', error);
+      throw new Error('Failed to generate content variations');
+    }
+  }
+
+  async generateHashtags(content, options = {}) {
+    if (this.isDemo) {
+      return this.generateDemoHashtags(content, options);
+    }
+
+    try {
+      const { platform, industry, count = 10 } = options;
 
       const completion = await this.client.chat.completions.create({
-        model: 'gpt-3.5-turbo',
-        messages: [{ role: 'user', content: prompt }],
+        model: 'gpt-4-turbo-preview',
+        messages: [
+          {
+            role: 'system',
+            content: `You are a social media hashtag expert. Generate relevant, trending hashtags for ${platform} platform in the ${industry} industry.`
+          },
+          {
+            role: 'user',
+            content: `Generate ${count} relevant hashtags for this content: ${content}`
+          }
+        ],
+        temperature: 0.6,
         max_tokens: 200,
-        temperature: 0.3,
       });
 
-      const hashtags = completion.choices[0].message.content
-        .split(/\s+/)
-        .filter(tag => tag.startsWith('#'))
-        .slice(0, count);
-
-      return hashtags;
+      const hashtagText = completion.choices[0].message.content;
+      return this.parseHashtags(hashtagText);
     } catch (error) {
-      console.error('Hashtag generation error:', error);
-      throw new Error(`Failed to generate hashtags: ${error.message}`);
+      console.error('OpenAI API error:', error);
+      throw new Error('Failed to generate hashtags');
     }
   }
 
-  async analyzeSentiment(text) {
-    try {
-      const prompt = `Analyze the sentiment of this text and provide a score from -1 (very negative) to 1 (very positive), along with the primary emotion and confidence level. Text: "${text}"
-
-      Return in JSON format: {"score": 0.5, "emotion": "positive", "confidence": 0.85, "explanation": "brief explanation"}`;
-
-      const completion = await this.client.chat.completions.create({
-        model: 'gpt-3.5-turbo',
-        messages: [{ role: 'user', content: prompt }],
-        max_tokens: 150,
-        temperature: 0.1,
-      });
-
-      return JSON.parse(completion.choices[0].message.content);
-    } catch (error) {
-      console.error('Sentiment analysis error:', error);
-      throw new Error(`Failed to analyze sentiment: ${error.message}`);
+  async optimizeForPlatform(content, platform) {
+    if (this.isDemo) {
+      return this.generateDemoOptimization(content, platform);
     }
-  }
 
-  async predictOptimalPostTime(contentType, platform, audienceData = {}) {
     try {
-      const prompt = `Based on best practices for ${platform} and ${contentType} content, suggest the optimal posting times. Consider audience demographics: ${JSON.stringify(audienceData)}. 
-
-      Return in JSON format: {"optimal_times": ["14:00", "16:00", "19:00"], "timezone": "EST", "reasoning": "explanation"}`;
-
+      const platformSpecs = this.getPlatformSpecs(platform);
+      
       const completion = await this.client.chat.completions.create({
-        model: 'gpt-3.5-turbo',
-        messages: [{ role: 'user', content: prompt }],
-        max_tokens: 200,
-        temperature: 0.3,
-      });
-
-      return JSON.parse(completion.choices[0].message.content);
-    } catch (error) {
-      console.error('Optimal time prediction error:', error);
-      throw new Error(`Failed to predict optimal posting time: ${error.message}`);
-    }
-  }
-
-  async optimizeContentForPlatform(content, fromPlatform, toPlatform) {
-    try {
-      const prompt = `Optimize this ${fromPlatform} content for ${toPlatform}. Adjust length, tone, hashtags, and format as appropriate: "${content}"`;
-
-      const completion = await this.client.chat.completions.create({
-        model: this.defaultModel,
-        messages: [{ role: 'user', content: prompt }],
-        max_tokens: 800,
+        model: 'gpt-4-turbo-preview',
+        messages: [
+          {
+            role: 'system',
+            content: `Optimize content for ${platform}. Character limit: ${platformSpecs.charLimit}. Style: ${platformSpecs.style}. Best practices: ${platformSpecs.bestPractices}`
+          },
+          {
+            role: 'user',
+            content: `Optimize this content: ${content}`
+          }
+        ],
         temperature: 0.5,
+        max_tokens: 500,
       });
 
       return {
-        optimized_content: completion.choices[0].message.content,
-        platform: toPlatform,
-        changes_made: this.identifyChanges(content, completion.choices[0].message.content),
-        generated_at: new Date().toISOString()
+        optimizedContent: completion.choices[0].message.content,
+        platform,
+        recommendations: platformSpecs.recommendations
       };
     } catch (error) {
-      console.error('Content optimization error:', error);
-      throw new Error(`Failed to optimize content: ${error.message}`);
+      console.error('OpenAI API error:', error);
+      throw new Error('Failed to optimize content for platform');
     }
   }
 
-  buildSystemPrompt(platform, contentType, tone, targetAudience) {
-    return `You are an expert social media content creator. Create engaging ${contentType} content for ${platform} with a ${tone} tone, targeting ${targetAudience}. 
-
-    Guidelines:
-    - ${platform === 'twitter' ? 'Keep under 280 characters' : ''}
-    - ${platform === 'linkedin' ? 'Professional tone, can be longer form' : ''}
-    - ${platform === 'instagram' ? 'Visual-first, include emoji and hashtags' : ''}
-    - ${platform === 'facebook' ? 'Conversational, engaging, moderate length' : ''}
-    - ${platform === 'tiktok' ? 'Trendy, fun, include trending hashtags' : ''}
+  buildSystemPrompt(contentType, platform, tone, brandVoice, targetAudience) {
+    let prompt = `You are an expert social media content creator.`;
     
-    Include relevant hashtags and ensure the content is engaging and actionable.`;
+    switch (contentType) {
+      case 'social-post':
+        prompt += ` Create engaging social media posts.`;
+        break;
+      case 'blog-post':
+        prompt += ` Write comprehensive blog posts.`;
+        break;
+      case 'email':
+        prompt += ` Craft compelling email content.`;
+        break;
+      case 'ad-copy':
+        prompt += ` Write persuasive advertising copy.`;
+        break;
+      case 'video-script':
+        prompt += ` Create engaging video scripts.`;
+        break;
+    }
+
+    prompt += ` Platform: ${platform}. Tone: ${tone}. Target audience: ${targetAudience}.`;
+    
+    if (brandVoice.personality) {
+      prompt += ` Brand personality: ${brandVoice.personality}.`;
+    }
+    if (brandVoice.values) {
+      prompt += ` Brand values: ${brandVoice.values}.`;
+    }
+    if (brandVoice.doNots) {
+      prompt += ` Avoid: ${brandVoice.doNots}.`;
+    }
+
+    return prompt;
   }
 
-  calculateQualityScore(content) {
-    // Simple scoring algorithm based on content characteristics
-    let score = 0.5;
-    
-    // Length optimization
-    if (content.length > 50 && content.length < 500) score += 0.1;
-    
-    // Engagement indicators
-    if (content.includes('?')) score += 0.1; // Questions increase engagement
-    if (content.match(/[!]{1,2}/)) score += 0.05; // Exclamation points
-    if (content.includes('#')) score += 0.1; // Hashtags
-    if (content.match(/\b(you|your)\b/gi)) score += 0.1; // Direct address
-    
-    // Call to action
-    if (content.match(/\b(comment|share|like|follow|click|learn|discover|join)\b/gi)) score += 0.15;
-    
-    return Math.min(score, 1.0);
+  buildUserPrompt(prompt, contentType, length) {
+    let lengthGuidance = '';
+    switch (length) {
+      case 'short':
+        lengthGuidance = ' Keep it concise and punchy.';
+        break;
+      case 'medium':
+        lengthGuidance = ' Use moderate length with good detail.';
+        break;
+      case 'long':
+        lengthGuidance = ' Create comprehensive, detailed content.';
+        break;
+    }
+
+    return `${prompt}${lengthGuidance}`;
   }
 
-  extractHashtags(content) {
-    const hashtags = content.match(/#\w+/g) || [];
-    return hashtags.slice(0, 10); // Limit to 10 hashtags
+  getMaxTokens(length) {
+    switch (length) {
+      case 'short': return 150;
+      case 'medium': return 500;
+      case 'long': return 1000;
+      default: return 500;
+    }
   }
 
-  predictEngagement(content, platform) {
-    const score = this.calculateQualityScore(content);
-    
-    if (score > 0.8) return 'high';
-    if (score > 0.6) return 'medium-high';
-    if (score > 0.4) return 'medium';
-    if (score > 0.2) return 'low-medium';
-    return 'low';
+  getPlatformSpecs(platform) {
+    const specs = {
+      twitter: {
+        charLimit: 280,
+        style: 'concise, engaging',
+        bestPractices: 'Use hashtags, mention users, include CTAs',
+        recommendations: ['Use 1-2 hashtags', 'Include engaging visuals', 'Post at optimal times']
+      },
+      linkedin: {
+        charLimit: 3000,
+        style: 'professional, thought-provoking',
+        bestPractices: 'Share insights, ask questions, provide value',
+        recommendations: ['Use professional tone', 'Include industry insights', 'Encourage engagement']
+      },
+      instagram: {
+        charLimit: 2200,
+        style: 'visual, creative, authentic',
+        bestPractices: 'Visual storytelling, use relevant hashtags',
+        recommendations: ['Focus on visuals', 'Use 5-10 hashtags', 'Tell stories']
+      },
+      facebook: {
+        charLimit: 63206,
+        style: 'conversational, community-focused',
+        bestPractices: 'Encourage discussion, share valuable content',
+        recommendations: ['Create conversation starters', 'Use native video', 'Post consistently']
+      }
+    };
+
+    return specs[platform] || specs.twitter;
   }
 
-  identifyChanges(original, optimized) {
-    // Simple change detection
-    const changes = [];
+  parseHashtags(hashtagText) {
+    const hashtags = hashtagText.match(/#\w+/g) || [];
+    return hashtags.map((tag, index) => ({
+      id: index + 1,
+      tag: tag,
+      popularity: Math.floor(Math.random() * 100) + 1,
+      trending: Math.random() > 0.7
+    }));
+  }
+
+  formatResponse(content, contentType, platform) {
+    return {
+      content,
+      contentType,
+      platform,
+      wordCount: content.split(' ').length,
+      characterCount: content.length,
+      estimatedReadTime: Math.ceil(content.split(' ').length / 200),
+      suggestions: this.generateSuggestions(content, platform)
+    };
+  }
+
+  generateSuggestions(content, platform) {
+    const suggestions = [];
     
-    if (original.length !== optimized.length) {
-      changes.push(`Length adjusted from ${original.length} to ${optimized.length} characters`);
+    if (content.length > 280 && platform === 'twitter') {
+      suggestions.push('Consider shortening for Twitter\'s character limit');
     }
     
-    const originalHashtags = this.extractHashtags(original);
-    const optimizedHashtags = this.extractHashtags(optimized);
-    
-    if (originalHashtags.length !== optimizedHashtags.length) {
-      changes.push(`Hashtags optimized (${originalHashtags.length} → ${optimizedHashtags.length})`);
+    if (!content.includes('#') && ['twitter', 'instagram'].includes(platform)) {
+      suggestions.push('Consider adding relevant hashtags');
     }
     
-    return changes;
+    if (!content.includes('?') && platform === 'facebook') {
+      suggestions.push('Add a question to encourage engagement');
+    }
+
+    return suggestions;
+  }
+
+  // Demo implementations
+  generateDemoContent(prompt, options) {
+    const { contentType = 'social-post', platform = 'general' } = options;
+    
+    const demoContent = {
+      'social-post': `🌟 ${prompt} - this is where your amazing AI-generated content would appear! Our advanced AI understands your brand voice and creates engaging posts that resonate with your audience. #AI #SocialMedia #ContentCreation`,
+      'blog-post': `# ${prompt}\n\nThis is a demo of our AI-powered blog post generation. In the full version, you'd get comprehensive, well-structured articles tailored to your brand voice and target audience.\n\n## Key Benefits\n- Brand-consistent messaging\n- SEO optimization\n- Engaging storytelling\n\nConnect your OpenAI API key to unlock the full potential!`,
+      'email': `Subject: ${prompt}\n\nHi there!\n\nThis is a demo of our AI email generation. The full version creates compelling email campaigns that drive engagement and conversions.\n\nBest regards,\nYour AI Assistant`,
+    };
+
+    return this.formatResponse(
+      demoContent[contentType] || demoContent['social-post'],
+      contentType,
+      platform
+    );
+  }
+
+  generateDemoVariations(baseContent, options) {
+    return [
+      { id: 1, content: `Variation 1: ${baseContent} (Demo)`, platform: options.platform, tone: options.tone },
+      { id: 2, content: `Variation 2: ${baseContent} (Demo)`, platform: options.platform, tone: options.tone },
+      { id: 3, content: `Variation 3: ${baseContent} (Demo)`, platform: options.platform, tone: options.tone }
+    ];
+  }
+
+  generateDemoHashtags(content, options) {
+    return [
+      { id: 1, tag: '#demo', popularity: 85, trending: true },
+      { id: 2, tag: '#ai', popularity: 92, trending: true },
+      { id: 3, tag: '#socialmedia', popularity: 78, trending: false },
+      { id: 4, tag: '#contentcreation', popularity: 65, trending: false },
+      { id: 5, tag: '#marketing', popularity: 88, trending: true }
+    ];
+  }
+
+  generateDemoOptimization(content, platform) {
+    return {
+      optimizedContent: `[${platform.toUpperCase()} OPTIMIZED] ${content} (Demo optimization)`,
+      platform,
+      recommendations: [`Optimized for ${platform}`, 'Added platform-specific elements', 'Improved engagement potential']
+    };
   }
 }
 
-export default new OpenAIService();
+module.exports = new OpenAIService();

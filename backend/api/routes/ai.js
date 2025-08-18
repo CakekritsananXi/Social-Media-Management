@@ -1,4 +1,3 @@
-
 import express from 'express';
 import { authenticateToken } from '../middleware/auth.js';
 
@@ -195,6 +194,51 @@ router.post('/predict-performance', authenticateToken, async (req, res) => {
       error: 'Failed to predict performance',
       code: 'PERFORMANCE_PREDICTION_ERROR'
     });
+  }
+});
+
+// Generate content variations
+router.post('/variations', authenticateToken, async (req, res) => {
+  try {
+    const { content, options } = req.body;
+    const openAIService = require('../services/openAIService');
+
+    const variations = await openAIService.generateContentVariations(content, options);
+
+    res.json(variations);
+  } catch (error) {
+    console.error('Error generating variations:', error);
+    res.status(500).json({ error: 'Failed to generate variations' });
+  }
+});
+
+// Generate hashtags
+router.post('/hashtags', authenticateToken, async (req, res) => {
+  try {
+    const { content, options } = req.body;
+    const openAIService = require('../services/openAIService');
+
+    const hashtags = await openAIService.generateHashtags(content, options);
+
+    res.json(hashtags);
+  } catch (error) {
+    console.error('Error generating hashtags:', error);
+    res.status(500).json({ error: 'Failed to generate hashtags' });
+  }
+});
+
+// Optimize content for platform
+router.post('/optimize', authenticateToken, async (req, res) => {
+  try {
+    const { content, platform } = req.body;
+    const openAIService = require('../services/openAIService');
+
+    const optimizedContent = await openAIService.optimizeForPlatform(content, platform);
+
+    res.json(optimizedContent);
+  } catch (error) {
+    console.error('Error optimizing content:', error);
+    res.status(500).json({ error: 'Failed to optimize content' });
   }
 });
 

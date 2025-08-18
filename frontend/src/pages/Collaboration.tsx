@@ -1,11 +1,14 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Users, MessageCircle, Clock, Plus } from 'lucide-react';
 import TeamMembers from '../components/collaboration/TeamMembers';
 import RecentCollaboration from '../components/collaboration/RecentCollaboration';
 import SharedProjects from '../components/collaboration/SharedProjects';
 import ActivityFeed from '../components/collaboration/ActivityFeed';
+import WorkflowManagement from '../components/collaboration/WorkflowManagement';
 
 const Collaboration = () => {
+  const [activeView, setActiveView] = useState('overview');
+
   return (
     <div className="max-w-7xl mx-auto px-6 py-8">
       <div className="flex items-center justify-between mb-8">
@@ -13,7 +16,7 @@ const Collaboration = () => {
           <h1 className="text-3xl font-bold text-neutral-900 mb-2">Team Collaboration</h1>
           <p className="text-neutral-600">Work together on content strategy and execution</p>
         </div>
-        
+
         <button className="bg-sage text-white px-6 py-3 rounded-xl font-medium hover:bg-sage/90 transition-colors duration-200 flex items-center space-x-2 shadow-soft">
           <Plus className="w-4 h-4" />
           <span>Invite Member</span>
@@ -47,16 +50,35 @@ const Collaboration = () => {
         </div>
       </div>
 
+      <div className="flex justify-end mb-4">
+          <select
+            value={activeView}
+            onChange={(e) => setActiveView(e.target.value)}
+            className="px-4 py-2 border border-neutral-200 rounded-xl font-medium text-neutral-700 focus:ring-2 focus:ring-sage/20 focus:border-sage transition-all duration-200"
+          >
+            <option value="overview">Overview</option>
+            <option value="projects">Projects</option>
+            <option value="workflows">Workflows</option>
+            <option value="activity">Activity</option>
+          </select>
+      </div>
+
       {/* Main Content */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <div className="lg:col-span-2 space-y-8">
-          <SharedProjects />
-          <RecentCollaboration />
+          {activeView === 'overview' && (
+            <>
+              <SharedProjects />
+              <ActivityFeed />
+            </>
+          )}
+          {activeView === 'projects' && <SharedProjects />}
+          {activeView === 'workflows' && <WorkflowManagement />}
+          {activeView === 'activity' && <ActivityFeed />}
         </div>
-        
-        <div className="space-y-8">
+
+        <div>
           <TeamMembers />
-          <ActivityFeed />
         </div>
       </div>
     </div>

@@ -59,6 +59,7 @@ const collaborationRoutes = require('./routes/collaboration.js');
 const libraryRoutes = require('./routes/library.js');
 const strategyRoutes = require('./routes/strategy.js');
 const aiRoutes = require('./routes/ai.js');
+const workflowRoutes = require('./routes/workflows');
 
 // Routes
 app.use('/api/auth', authRoutes);
@@ -69,6 +70,7 @@ app.use('/api/collaboration', collaborationRoutes);
 app.use('/api/library', libraryRoutes);
 app.use('/api/strategy', strategyRoutes);
 app.use('/api/ai', aiRoutes);
+app.use('/api/workflows', workflowRoutes);
 
 // Health check endpoint
 app.get('/health', (req, res) => {
