@@ -1,62 +1,140 @@
-export const API_BASE_URL = process.env.VITE_API_URL || 'http://localhost:5000/api';
+export const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
-// API client with error handling and retries
-export const apiClient = async (endpoint: string, options: any = {}) => {
-  const url = endpoint.startsWith('http') ? endpoint : `${API_BASE_URL}${endpoint}`;
-
-  const defaultOptions = {
-    headers: {
-      'Content-Type': 'application/json',
-      ...options.headers,
-    },
-    ...options,
-  };
-
+// Get auth token from localStorage
+const getAuthToken = (): string | null => {
   try {
-    const response = await fetch(url, defaultOptions);
-
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+    const tokens = localStorage.getItem('auth_tokens');
+    if (tokens) {
+      const parsed = JSON.parse(tokens);
+      return parsed.accessToken;
     }
-
-    return await response.json();
   } catch (error) {
-    console.error('API call failed:', error);
-    throw error;
+    console.error('Failed to parse auth tokens:', error);
   }
+  return null;
 };
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+// Create request headers with authentication
+const createHeaders = (additionalHeaders: Record<string, string> = {}): Record<string, string> => {
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    'X-Requested-With': 'XMLHttpRequest',
+    ...additionalHeaders
+  };
 
-// Simple API client
+  const token = getAuthToken();
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+
+  return headers;
+};
+
+// API client with error handling, retries, and authentication
 export const apiClient = {
-  get: async (url: string) => {
-    const response = await fetch(`${API_BASE_URL}${url}`);
+  get: async (url: string, options: RequestInit = {}) => {
+    const fullUrl = url.startsWith('http') ? url : `${API_BASE_URL}${url}`;
+    const response = await fetch(fullUrl, {
+      method: 'GET',
+      headers: createHeaders(),
+      ...options
+    });
+
+    if (response.status === 401) {
+      // Token expired or invalid - redirect to login
+      localStorage.removeItem('auth_tokens');
+      localStorage.removeItem('auth_user');
+      window.location.href = '/login';
+      throw new Error('Authentication required');
+    }
+
     if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
     return response.json();
   },
-  post: async (url: string, data: any) => {
-    const response = await fetch(`${API_BASE_URL}${url}`, {
+
+  post: async (url: string, data: any, options: RequestInit = {}) => {
+    const fullUrl = url.startsWith('http') ? url : `${API_BASE_URL}${url}`;
+    const response = await fetch(fullUrl, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(data)
+      headers: createHeaders(),
+      body: JSON.stringify(data),
+      ...options
     });
+
+    if (response.status === 401) {
+      localStorage.removeItem('auth_tokens');
+      localStorage.removeItem('auth_user');
+      window.location.href = '/login';
+      throw new Error('Authentication required');
+    }
+
     if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
     return response.json();
   },
-  put: async (url: string, data: any) => {
-    const response = await fetch(`${API_BASE_URL}${url}`, {
+
+  put: async (url: string, data: any, options: RequestInit = {}) => {
+    const fullUrl = url.startsWith('http') ? url : `${API_BASE_URL}${url}`;
+    const response = await fetch(fullUrl, {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(data)
+      headers: createHeaders(),
+      body: JSON.stringify(data),
+      ...options
     });
+
+    if (response.status === 401) {
+      localStorage.removeItem('auth_tokens');
+      localStorage.removeItem('auth_user');
+      window.location.href = '/login';
+      throw new Error('Authentication required');
+    }
+
     if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
     return response.json();
   },
-  delete: async (url: string) => {
-    const response = await fetch(`${API_BASE_URL}${url}`, {
-      method: 'DELETE'
+
+  delete: async (url: string, options: RequestInit = {}) => {
+    const fullUrl = url.startsWith('http') ? url : `${API_BASE_URL}${url}`;
+    const response = await fetch(fullUrl, {
+      method: 'DELETE',
+      headers: createHeaders(),
+      ...options
     });
+
+    if (response.status === 401) {
+      localStorage.removeItem('auth_tokens');
+      localStorage.removeItem('auth_user');
+      window.location.href = '/login';
+      throw new Error('Authentication required');
+    }
+
+    if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+    return response.json();
+  },
+
+  // Upload files with multipart/form-data
+  upload: async (url: string, formData: FormData, options: RequestInit = {}) => {
+    const fullUrl = url.startsWith('http') ? url : `${API_BASE_URL}${url}`;
+    const headers: Record<string, string> = {};
+
+    const token = getAuthToken();
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+
+    const response = await fetch(fullUrl, {
+      method: 'POST',
+      headers,
+      body: formData,
+      ...options
+    });
+
+    if (response.status === 401) {
+      localStorage.removeItem('auth_tokens');
+      localStorage.removeItem('auth_user');
+      window.location.href = '/login';
+      throw new Error('Authentication required');
+    }
+
     if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
     return response.json();
   }

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { DndProvider } from 'react-dnd';
 import { HTML5Backend } from 'react-dnd-html5-backend';
@@ -16,8 +16,11 @@ import Settings from './pages/Settings';
 import ErrorBoundary from './components/ErrorBoundary';
 import ToastContainer from './components/ToastContainer';
 import PerformanceMonitor from './components/performance/PerformanceMonitor';
+import { useToast } from './hooks/useToast';
 
 function App() {
+  const { toasts, removeToast } = useToast();
+
   return (
     <DndProvider backend={HTML5Backend}>
       <Router>
@@ -35,7 +38,7 @@ function App() {
                 <Route path="/settings" element={<Settings />} />
               </Routes>
             </main>
-            <ToastContainer />
+            <ToastContainer toasts={toasts} onRemoveToast={removeToast} />
             <PerformanceMonitor />
           </div>
         </ErrorBoundary>

@@ -1,7 +1,6 @@
-
 import React, { useState, useEffect } from 'react';
 import { Bell, Mail, MessageSquare, Users, Smartphone, Check, X, AlertCircle } from 'lucide-react';
-import useApi from '../../hooks/useApi';
+import { apiClient } from '../../config/api';
 import { useToast } from '../../hooks/useToast';
 
 interface NotificationPreferences {
@@ -27,9 +26,9 @@ const NotificationSettings = () => {
     publications: true
   });
   const [testingChannel, setTestingChannel] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
 
-  const { data, loading, error, request } = useApi();
-  const { showToast } = useToast();
+  const { showSuccess, showError } = useToast();
 
   useEffect(() => {
     loadPreferences();
@@ -37,39 +36,42 @@ const NotificationSettings = () => {
 
   const loadPreferences = async () => {
     try {
-      const response = await request('/api/notifications/preferences');
+      setLoading(true);
+      const response = await apiClient.get('/notifications/preferences');
       if (response) {
         setPreferences(response);
       }
     } catch (error) {
       console.error('Error loading notification preferences:', error);
-      showToast('Failed to load notification preferences', 'error');
+      showError('Failed to load notification preferences');
+    } finally {
+      setLoading(false);
     }
   };
 
   const updatePreferences = async (newPreferences: Partial<NotificationPreferences>) => {
     try {
       const updatedPreferences = { ...preferences, ...newPreferences };
-      await request('/api/notifications/preferences', 'PUT', updatedPreferences);
+      await apiClient.put('/notifications/preferences', updatedPreferences);
       setPreferences(updatedPreferences);
-      showToast('Notification preferences updated', 'success');
+      showSuccess('Notification preferences updated');
     } catch (error) {
       console.error('Error updating notification preferences:', error);
-      showToast('Failed to update notification preferences', 'error');
+      showError('Failed to update notification preferences');
     }
   };
 
   const sendTestNotification = async (channel: string) => {
     try {
       setTestingChannel(channel);
-      await request('/api/notifications/test', 'POST', { 
+      await apiClient.post('/notifications/test', {
         type: 'deadline_reminder',
-        channel 
+        channel
       });
-      showToast(`Test notification sent via ${channel}`, 'success');
+      showSuccess(`Test notification sent via ${channel}`);
     } catch (error) {
       console.error('Error sending test notification:', error);
-      showToast(`Failed to send test notification via ${channel}`, 'error');
+      showError(`Failed to send test notification via ${channel}`);
     } finally {
       setTestingChannel(null);
     }

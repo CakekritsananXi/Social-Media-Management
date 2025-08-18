@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Target, FileText, TrendingUp, Users, Sparkles } from 'lucide-react';
+import { Target, FileText, TrendingUp, Users, Sparkles, Plus } from 'lucide-react';
 import ContentPillarsStrategy from '../components/strategy/ContentPillarsStrategy';
 import ContentBriefs from '../components/strategy/ContentBriefs';
 import StrategicGoals from '../components/strategy/StrategicGoals';
@@ -99,60 +99,6 @@ const Strategy = () => {
           }}
         />
       )}
-    </div>
-  );
-};
-
-export default Strategy;
-import React, { useState } from 'react';
-import ContentPillarsStrategy from '../components/strategy/ContentPillarsStrategy';
-import StrategicGoals from '../components/strategy/StrategicGoals';
-import ContentBriefs from '../components/strategy/ContentBriefs';
-import { Target, Lightbulb, FileText } from 'lucide-react';
-
-const Strategy = () => {
-  const [activeTab, setActiveTab] = useState('pillars');
-
-  const tabs = [
-    { id: 'pillars', label: 'Content Pillars', icon: Lightbulb },
-    { id: 'goals', label: 'Strategic Goals', icon: Target },
-    { id: 'briefs', label: 'Content Briefs', icon: FileText },
-  ];
-
-  return (
-    <div className="min-h-screen bg-neutral-50">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-neutral-900 mb-2">Content Strategy</h1>
-          <p className="text-neutral-600">Plan and execute your content strategy with purpose</p>
-        </div>
-
-        {/* Strategy Tabs */}
-        <div className="flex space-x-1 mb-8 bg-neutral-100 rounded-xl p-1">
-          {tabs.map((tab) => {
-            const Icon = tab.icon;
-            return (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center space-x-2 px-4 py-3 rounded-lg font-medium transition-all duration-200 flex-1 justify-center ${
-                  activeTab === tab.id
-                    ? 'bg-white text-sage shadow-soft'
-                    : 'text-neutral-600 hover:text-neutral-900'
-                }`}
-              >
-                <Icon className="w-4 h-4" />
-                <span className="hidden sm:inline">{tab.label}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Tab Content */}
-        {activeTab === 'pillars' && <ContentPillarsStrategy />}
-        {activeTab === 'goals' && <StrategicGoals />}
-        {activeTab === 'briefs' && <ContentBriefs />}
-      </div>
     </div>
   );
 };
