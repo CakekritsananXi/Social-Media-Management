@@ -105,4 +105,108 @@ router.delete('/events/:id', auth, async (req, res) => {
   }
 });
 
+// Get content series
+router.get('/content-series', auth, async (req, res) => {
+  try {
+    // Mock data for content series
+    const contentSeries = [
+      {
+        id: '1',
+        title: 'Weekly Tips Series',
+        description: 'Educational content series',
+        status: 'active',
+        frequency: 'weekly',
+        posts: 8,
+        nextPost: '2024-01-22',
+        platforms: ['instagram', 'twitter']
+      },
+      {
+        id: '2',
+        title: 'Product Highlights',
+        description: 'Showcase product features',
+        status: 'planning',
+        frequency: 'bi-weekly',
+        posts: 4,
+        nextPost: '2024-01-25',
+        platforms: ['facebook', 'linkedin']
+      }
+    ];
+
+    res.json(contentSeries);
+  } catch (error) {
+    console.error('Error fetching content series:', error);
+    res.status(500).json({ error: 'Failed to fetch content series' });
+  }
+});
+
+// Get campaigns
+router.get('/campaigns', auth, async (req, res) => {
+  try {
+    // Mock data for campaigns
+    const campaigns = [
+      {
+        id: '1',
+        title: 'Q1 Product Launch',
+        description: 'Launch campaign for new product line',
+        status: 'active',
+        startDate: '2024-01-15',
+        endDate: '2024-03-31',
+        progress: 65,
+        platforms: ['instagram', 'facebook', 'twitter']
+      },
+      {
+        id: '2',
+        title: 'Valentine\'s Day Promotion',
+        description: 'Special promotion for Valentine\'s Day',
+        status: 'planning',
+        startDate: '2024-02-01',
+        endDate: '2024-02-14',
+        progress: 25,
+        platforms: ['instagram', 'pinterest']
+      }
+    ];
+
+    res.json(campaigns);
+  } catch (error) {
+    console.error('Error fetching campaigns:', error);
+    res.status(500).json({ error: 'Failed to fetch campaigns' });
+  }
+});
+
+// Get resources
+router.get('/resources', auth, async (req, res) => {
+  try {
+    // Mock data for resource planning
+    const resources = [
+      {
+        id: '1',
+        name: 'Content Creator Team',
+        type: 'team',
+        availability: 80,
+        workload: [
+          { date: '2024-01-22', hours: 6 },
+          { date: '2024-01-23', hours: 8 },
+          { date: '2024-01-24', hours: 4 }
+        ]
+      },
+      {
+        id: '2',
+        name: 'Design Resources',
+        type: 'tool',
+        availability: 90,
+        usage: [
+          { date: '2024-01-22', hours: 3 },
+          { date: '2024-01-23', hours: 5 },
+          { date: '2024-01-24', hours: 2 }
+        ]
+      }
+    ];
+
+    res.json(resources);
+  } catch (error) {
+    console.error('Error fetching resources:', error);
+    res.status(500).json({ error: 'Failed to fetch resources' });
+  }
+});
+
 module.exports = router;

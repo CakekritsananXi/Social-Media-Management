@@ -1,194 +1,157 @@
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+export const API_BASE_URL = process.env.NODE_ENV === 'production' 
+  ? 'https://your-production-api.com/api'
+  : 'http://localhost:5000/api';
 
-export const apiConfig = {
-  baseURL: API_BASE_URL,
-  timeout: 10000,
-  headers: {
-    'Content-Type': 'application/json',
-  },
-};
-
-// API endpoints
-export const endpoints = {
-  auth: {
-    login: '/auth/login',
-    register: '/auth/register',
-    profile: '/auth/profile',
-    logout: '/auth/logout',
-  },
-  content: {
-    list: '/content',
-    create: '/content',
-    update: (id: string) => `/content/${id}`,
-    delete: (id: string) => `/content/${id}`,
-    schedule: '/content/schedule',
-  },
-  analytics: {
-    metrics: '/analytics/metrics',
-    performance: '/analytics/performance',
-    sentiment: '/analytics/sentiment',
-    predictions: '/analytics/predictions',
-  },
-  calendar: {
-    events: '/calendar/events',
-    schedule: '/calendar/schedule',
-  },
-  collaboration: {
-    team: '/collaboration/team',
-    projects: '/collaboration/projects',
-    activity: '/collaboration/activity',
-  },
-  library: {
-    assets: '/library/assets',
-    folders: '/library/folders',
-    upload: '/library/upload',
-  },
-  strategy: {
-    pillars: '/strategy/pillars',
-    goals: '/strategy/goals',
-    briefs: '/strategy/briefs',
-  },
-};
-
-interface ApiResponse<T = any> {
-  data: T;
-  message?: string;
-  status: number;
-}
-
-interface ApiError extends Error {
-  status?: number;
-  code?: string;
-  response?: any;
-}
-
+// API Client class for making requests
 class ApiClient {
   private baseURL: string;
-  private requestInterceptors: Array<(config: RequestInit) => RequestInit> = [];
-  private responseInterceptors: Array<(response: Response) => Response> = [];
 
   constructor(baseURL: string) {
     this.baseURL = baseURL;
   }
 
-  addRequestInterceptor(interceptor: (config: RequestInit) => RequestInit) {
-    this.requestInterceptors.push(interceptor);
-  }
-
-  addResponseInterceptor(interceptor: (response: Response) => Response) {
-    this.responseInterceptors.push(interceptor);
-  }
-
-  private async request(endpoint: string, options: RequestInit = {}) {
+  async request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
     const url = `${this.baseURL}${endpoint}`;
 
-    let config: RequestInit = {
+    const defaultOptions: RequestInit = {
       headers: {
         'Content-Type': 'application/json',
         ...options.headers,
       },
-      ...options,
     };
 
-    // Apply request interceptors
-    for (const interceptor of this.requestInterceptors) {
-      config = interceptor(config);
+    const response = await fetch(url, { ...defaultOptions, ...options });
+
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
     }
 
-    try {
-      let response = await fetch(url, config);
-
-      // Apply response interceptors
-      for (const interceptor of this.responseInterceptors) {
-        response = interceptor(response);
-      }
-
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        const error: ApiError = new Error(
-          errorData.message || `HTTP error! status: ${response.status}`
-        );
-        error.status = response.status;
-        error.code = errorData.code;
-        error.response = response;
-        throw error;
-      }
-
-      const data = await response.json();
-      return data.data || data; // Handle both wrapped and unwrapped responses
-    } catch (error) {
-      if (error instanceof TypeError && error.message.includes('fetch')) {
-        // Network error
-        const networkError: ApiError = new Error('Network error. Please check your connection.');
-        networkError.code = 'NETWORK_ERROR';
-        throw networkError;
-      }
-      throw error;
-    }
+    return response.json();
   }
 
-  async get(endpoint: string) {
-    return this.request(endpoint, { method: 'GET' });
+  async get<T>(endpoint: string): Promise<T> {
+    return this.request<T>(endpoint);
   }
 
-  async post(endpoint: string, data: any) {
-    return this.request(endpoint, {
+  async post<T>(endpoint: string, data?: any): Promise<T> {
+    return this.request<T>(endpoint, {
       method: 'POST',
-      body: JSON.stringify(data),
+      body: data ? JSON.stringify(data) : undefined,
     });
   }
 
-  async put(endpoint: string, data: any) {
-    return this.request(endpoint, {
+  async put<T>(endpoint: string, data?: any): Promise<T> {
+    return this.request<T>(endpoint, {
       method: 'PUT',
-      body: JSON.stringify(data),
+      body: data ? JSON.stringify(data) : undefined,
     });
   }
 
-  async patch(endpoint: string, data: any) {
-    return this.request(endpoint, {
-      method: 'PATCH',
-      body: JSON.stringify(data),
-    });
-  }
-
-  async delete(endpoint: string) {
-    return this.request(endpoint, { method: 'DELETE' });
-  }
-
-  // File upload method
-  async upload(endpoint: string, file: File, additionalData?: Record<string, any>) {
-    const formData = new FormData();
-    formData.append('file', file);
-
-    if (additionalData) {
-      Object.entries(additionalData).forEach(([key, value]) => {
-        formData.append(key, String(value));
-      });
-    }
-
-    return this.request(endpoint, {
-      method: 'POST',
-      body: formData,
-      headers: {}, // Remove Content-Type to let browser set boundary
+  async delete<T>(endpoint: string): Promise<T> {
+    return this.request<T>(endpoint, {
+      method: 'DELETE',
     });
   }
 }
 
-const api = new ApiClient(API_BASE_URL);
+export const apiClient = new ApiClient(API_BASE_URL);
 
-// Add authentication interceptor
-api.addRequestInterceptor((config) => {
-  const token = localStorage.getItem('authToken');
-  if (token) {
-    config.headers = {
-      ...config.headers,
-      Authorization: `Bearer ${token}`,
-    };
+export const API_ENDPOINTS = {
+  // Authentication
+  auth: {
+    login: '/auth/login',
+    logout: '/auth/logout',
+    register: '/auth/register',
+    profile: '/auth/profile'
+  },
+
+  // Content Management
+  content: {
+    list: '/content',
+    create: '/content',
+    update: '/content',
+    delete: '/content',
+    schedule: '/content/schedule',
+    publish: '/content/publish',
+    templates: '/content/templates'
+  },
+
+  // Analytics
+  analytics: {
+    overview: '/analytics/overview',
+    performance: '/analytics/performance',
+    insights: '/analytics/insights',
+    sentiment: '/analytics/sentiment'
+  },
+
+  // Calendar
+  calendar: {
+    events: '/calendar/events',
+    create: '/calendar/events',
+    update: '/calendar/events',
+    delete: '/calendar/events',
+    series: '/calendar/content-series',
+    campaigns: '/calendar/campaigns',
+    resources: '/calendar/resources'
+  },
+
+  // Collaboration
+  collaboration: {
+    teams: '/collaboration/teams',
+    projects: '/collaboration/projects',
+    activity: '/collaboration/activity'
+  },
+
+  // Library
+  library: {
+    assets: '/library/assets',
+    upload: '/library/upload',
+    folders: '/library/folders'
+  },
+
+  // Strategy
+  strategy: {
+    pillars: '/strategy/pillars',
+    goals: '/strategy/goals',
+    briefs: '/strategy/briefs'
+  },
+
+  // AI Services
+  ai: {
+    generate: '/ai/generate',
+    analyze: '/ai/analyze',
+    suggestions: '/ai/suggestions'
+  },
+
+  // Workflows
+  workflows: {
+    list: '/workflows',
+    create: '/workflows',
+    update: '/workflows',
+    execute: '/workflows/execute'
+  },
+
+  // Tasks
+  tasks: {
+    list: '/tasks',
+    create: '/tasks',
+    update: '/tasks',
+    delete: '/tasks'
+  },
+
+  // Goals
+  goals: {
+    list: '/goals',
+    create: '/goals',
+    update: '/goals',
+    delete: '/goals'
+  },
+
+  // Integrations
+  integrations: {
+    list: '/integrations',
+    connect: '/integrations/connect',
+    disconnect: '/integrations/disconnect',
+    status: '/integrations/status'
   }
-  return config;
-});
-
-export const apiClient = api;
-export { api };
-export default api;
+};
