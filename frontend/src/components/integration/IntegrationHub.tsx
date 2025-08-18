@@ -36,22 +36,109 @@ const IntegrationHub = () => {
     loadIntegrations();
   }, []);
 
+  const loadMockIntegrations = () => {
+    const mockIntegrations: Integration[] = [
+      {
+        id: 'salesforce',
+        name: 'Salesforce',
+        type: 'crm',
+        description: 'Sync customer data and track social media leads',
+        icon: '🏢',
+        connected: false,
+        status: 'active',
+        features: ['Lead tracking', 'Customer sync', 'Contact management']
+      },
+      {
+        id: 'hubspot',
+        name: 'HubSpot',
+        type: 'crm',
+        description: 'Integrate with HubSpot CRM for lead management',
+        icon: '🎯',
+        connected: false,
+        status: 'active',
+        features: ['Contact sync', 'Deal tracking', 'Marketing automation']
+      },
+      {
+        id: 'canva',
+        name: 'Canva',
+        type: 'design',
+        description: 'Import designs and templates from Canva',
+        icon: '🎨',
+        connected: false,
+        status: 'active',
+        features: ['Design import', 'Template access', 'Brand kit sync']
+      },
+      {
+        id: 'figma',
+        name: 'Figma',
+        type: 'design',
+        description: 'Collaborate on designs and import assets',
+        icon: '🔷',
+        connected: false,
+        status: 'active',
+        features: ['Asset import', 'Design collaboration', 'Version control']
+      },
+      {
+        id: 'google-analytics',
+        name: 'Google Analytics',
+        type: 'analytics',
+        description: 'Enhanced analytics and cross-platform attribution',
+        icon: '📊',
+        connected: false,
+        status: 'active',
+        features: ['Traffic analysis', 'Conversion tracking', 'Attribution modeling']
+      },
+      {
+        id: 'slack',
+        name: 'Slack',
+        type: 'communication',
+        description: 'Receive notifications and collaborate in Slack',
+        icon: '💬',
+        connected: false,
+        status: 'active',
+        features: ['Notifications', 'Team collaboration', 'Content approval']
+      },
+      {
+        id: 'teams',
+        name: 'Microsoft Teams',
+        type: 'communication',
+        description: 'Integrate with Microsoft Teams for collaboration',
+        icon: '👥',
+        connected: false,
+        status: 'active',
+        features: ['Team chat', 'File sharing', 'Meeting integration']
+      }
+    ];
+    setIntegrations(mockIntegrations);
+  };
+
   const loadIntegrations = async () => {
     try {
-      await request('/api/integrations/connections');
+      setLoading(true);
+      // For now, we'll load mock data since the API might not be available
+      // const response = await apiClient.get('/integrations/connections');
+      // setIntegrations(response);
+      loadMockIntegrations();
     } catch (error) {
       console.error('Error loading integrations:', error);
+      showError('Failed to load integrations');
+      // Load mock data as fallback
+      loadMockIntegrations();
+    } finally {
+      setLoading(false);
     }
   };
 
   const connectIntegration = async (integration: Integration, credentials: any) => {
     try {
-      const endpoint = `/api/integrations/${integration.type}/${integration.id}/connect`;
-      await request(endpoint, 'POST', credentials);
+      const endpoint = `/integrations/${integration.type}/${integration.id}/connect`;
+      await apiClient.post(endpoint, credentials);
+      showSuccess(`${integration.name} connected successfully`);
       loadIntegrations();
       setShowConnectModal(false);
     } catch (error) {
       console.error('Error connecting integration:', error);
+      showError(`Failed to connect ${integration.name}`);
     }
   };
 
@@ -59,92 +146,15 @@ const IntegrationHub = () => {
     if (!confirm(`Are you sure you want to disconnect ${integration.name}?`)) return;
 
     try {
-      const endpoint = `/api/integrations/${integration.type}/${integration.id}/disconnect`;
-      await request(endpoint, 'POST');
+      const endpoint = `/integrations/${integration.type}/${integration.id}/disconnect`;
+      await apiClient.post(endpoint, {});
+      showSuccess(`${integration.name} disconnected`);
       loadIntegrations();
     } catch (error) {
       console.error('Error disconnecting integration:', error);
+      showError(`Failed to disconnect ${integration.name}`);
     }
   };
-
-  useEffect(() => {
-    if (data) {
-      // Mock integrations data
-      const mockIntegrations: Integration[] = [
-        {
-          id: 'salesforce',
-          name: 'Salesforce',
-          type: 'crm',
-          description: 'Sync customer data and track social media leads',
-          icon: '🏢',
-          connected: false,
-          status: 'active',
-          features: ['Lead tracking', 'Customer sync', 'Contact management']
-        },
-        {
-          id: 'hubspot',
-          name: 'HubSpot',
-          type: 'crm',
-          description: 'Integrate with HubSpot CRM for lead management',
-          icon: '🎯',
-          connected: false,
-          status: 'active',
-          features: ['Contact sync', 'Deal tracking', 'Marketing automation']
-        },
-        {
-          id: 'canva',
-          name: 'Canva',
-          type: 'design',
-          description: 'Import designs and templates from Canva',
-          icon: '🎨',
-          connected: false,
-          status: 'active',
-          features: ['Design import', 'Template access', 'Brand kit sync']
-        },
-        {
-          id: 'figma',
-          name: 'Figma',
-          type: 'design',
-          description: 'Collaborate on designs and import assets',
-          icon: '🔷',
-          connected: false,
-          status: 'active',
-          features: ['Asset import', 'Design collaboration', 'Version control']
-        },
-        {
-          id: 'google-analytics',
-          name: 'Google Analytics',
-          type: 'analytics',
-          description: 'Enhanced analytics and cross-platform attribution',
-          icon: '📊',
-          connected: false,
-          status: 'active',
-          features: ['Traffic analysis', 'Conversion tracking', 'Attribution modeling']
-        },
-        {
-          id: 'slack',
-          name: 'Slack',
-          type: 'communication',
-          description: 'Receive notifications and collaborate in Slack',
-          icon: '💬',
-          connected: false,
-          status: 'active',
-          features: ['Notifications', 'Team collaboration', 'Content approval']
-        },
-        {
-          id: 'teams',
-          name: 'Microsoft Teams',
-          type: 'communication',
-          description: 'Integrate with Microsoft Teams for collaboration',
-          icon: '👥',
-          connected: false,
-          status: 'active',
-          features: ['Team chat', 'File sharing', 'Meeting integration']
-        }
-      ];
-      setIntegrations(mockIntegrations);
-    }
-  }, [data]);
 
   const filteredIntegrations = selectedType === 'all' 
     ? integrations 
