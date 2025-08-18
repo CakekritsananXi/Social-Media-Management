@@ -1,243 +1,294 @@
-
-import express from 'express';
-import db from '../config/database.js';
-import { authenticateToken, requireTeamAccess } from '../middleware/auth.js';
-
+const express = require('express');
 const router = express.Router();
-
-router.use(authenticateToken);
-router.use(requireTeamAccess);
+const auth = require('../middleware/auth');
 
 // Get analytics overview
-router.get('/overview', async (req, res) => {
+router.get('/overview', auth, async (req, res) => {
   try {
-    const { timeRange = '30d' } = req.query;
-    
+    const { timeframe = '30d' } = req.query;
+    const db = req.app.locals.db;
+
     // Calculate date range
-    const daysMap = { '24h': 1, '7d': 7, '30d': 30, '90d': 90 };
-    const days = daysMap[timeRange] || 30;
+    const daysBack = timeframe === '7d' ? 7 : timeframe === '90d' ? 90 : 30;
     const startDate = new Date();
-    startDate.setDate(startDate.getDate() - days);
+    startDate.setDate(startDate.getDate() - daysBack);
 
     // Get total metrics
-    const [totalMetrics] = await db.execute(`
+    const metricsQuery = `
       SELECT 
-        metric_type,
-        SUM(value) as total_value
-      FROM analytics_data 
-      WHERE team_id = ? AND date >= ?
-      GROUP BY metric_type
-    `, [req.user.teamId, startDate.toISOString().split('T')[0]]);
+        a.platform,
+        SUM(CASE WHEN a.metric_type = 'likes' THEN a.metric_value ELSE 0 END) as total_likes,
+        SUM(CASE WHEN a.metric_type = 'shares' THEN a.metric_value ELSE 0 END) as total_shares,
+        SUM(CASE WHEN a.metric_type = 'comments' THEN a.metric_value ELSE 0 END) as total_comments,
+        SUM(CASE WHEN a.metric_type = 'views' THEN a.metric_value ELSE 0 END) as total_views,
+        COUNT(DISTINCT a.content_id) as content_count
+      FROM analytics a
+      JOIN content c ON a.content_id = c.id
+      WHERE c.user_id = $1 AND a.date_recorded >= $2
+      GROUP BY a.platform
+    `;
+
+    const metricsResult = await db.query(metricsQuery, [req.user.id, startDate]);
 
     // Get content performance
-    const [contentPerformance] = await db.execute(`
+    const performanceQuery = `
       SELECT 
         c.id,
         c.title,
-        c.content_type,
-        c.platforms,
-        SUM(CASE WHEN ad.metric_type = 'engagement' THEN ad.value ELSE 0 END) as engagement,
-        SUM(CASE WHEN ad.metric_type = 'reach' THEN ad.value ELSE 0 END) as reach,
-        SUM(CASE WHEN ad.metric_type = 'impressions' THEN ad.value ELSE 0 END) as impressions
+        c.platform,
+        c.published_date,
+        SUM(CASE WHEN a.metric_type = 'likes' THEN a.metric_value ELSE 0 END) as likes,
+        SUM(CASE WHEN a.metric_type = 'shares' THEN a.metric_value ELSE 0 END) as shares,
+        SUM(CASE WHEN a.metric_type = 'comments' THEN a.metric_value ELSE 0 END) as comments,
+        SUM(CASE WHEN a.metric_type = 'views' THEN a.metric_value ELSE 0 END) as views
       FROM content c
-      LEFT JOIN analytics_data ad ON c.id = ad.content_id AND ad.date >= ?
-      WHERE c.team_id = ? AND c.status = 'published'
-      GROUP BY c.id
-      ORDER BY engagement DESC
+      LEFT JOIN analytics a ON c.id = a.content_id
+      WHERE c.user_id = $1 AND c.published_date >= $2
+      GROUP BY c.id, c.title, c.platform, c.published_date
+      ORDER BY (
+        SUM(CASE WHEN a.metric_type = 'likes' THEN a.metric_value ELSE 0 END) +
+        SUM(CASE WHEN a.metric_type = 'shares' THEN a.metric_value ELSE 0 END) * 2 +
+        SUM(CASE WHEN a.metric_type = 'comments' THEN a.metric_value ELSE 0 END) * 3
+      ) DESC
       LIMIT 10
-    `, [startDate.toISOString().split('T')[0], req.user.teamId]);
+    `;
 
-    // Get daily metrics for chart
-    const [dailyMetrics] = await db.execute(`
-      SELECT 
-        date,
-        metric_type,
-        SUM(value) as value
-      FROM analytics_data 
-      WHERE team_id = ? AND date >= ?
-      GROUP BY date, metric_type
-      ORDER BY date
-    `, [req.user.teamId, startDate.toISOString().split('T')[0]]);
-
-    // Platform breakdown
-    const [platformMetrics] = await db.execute(`
-      SELECT 
-        platform,
-        metric_type,
-        SUM(value) as value
-      FROM analytics_data 
-      WHERE team_id = ? AND date >= ?
-      GROUP BY platform, metric_type
-    `, [req.user.teamId, startDate.toISOString().split('T')[0]]);
+    const performanceResult = await db.query(performanceQuery, [req.user.id, startDate]);
 
     res.json({
-      overview: totalMetrics.reduce((acc, item) => {
-        acc[item.metric_type] = item.total_value;
-        return acc;
-      }, {}),
-      contentPerformance: contentPerformance.map(item => ({
-        ...item,
-        platforms: JSON.parse(item.platforms || '[]')
-      })),
-      dailyMetrics,
-      platformMetrics,
-      timeRange
+      overview: metricsResult.rows,
+      topContent: performanceResult.rows,
+      timeframe
     });
   } catch (error) {
-    console.error('Analytics overview error:', error);
-    res.status(500).json({ error: 'Internal server error' });
+    console.error('Error fetching analytics overview:', error);
+    res.status(500).json({ error: 'Failed to fetch analytics overview' });
   }
 });
 
-// Get content performance details
-router.get('/content/:id', async (req, res) => {
+// Get detailed analytics data
+router.get('/', auth, async (req, res) => {
   try {
-    const { timeRange = '30d' } = req.query;
-    
-    const daysMap = { '24h': 1, '7d': 7, '30d': 30, '90d': 90 };
-    const days = daysMap[timeRange] || 30;
-    const startDate = new Date();
-    startDate.setDate(startDate.getDate() - days);
+    const { platform, metric_type, start_date, end_date, content_id } = req.query;
+    const db = req.app.locals.db;
 
-    // Get content details
-    const [content] = await db.execute(`
-      SELECT c.*, u.first_name, u.last_name
-      FROM content c
-      LEFT JOIN users u ON c.author_id = u.id
-      WHERE c.id = ? AND c.team_id = ?
-    `, [req.params.id, req.user.teamId]);
+    let query = `
+      SELECT 
+        a.*,
+        c.title,
+        c.platform as content_platform,
+        c.published_date,
+        cp.name as pillar_name
+      FROM analytics a 
+      JOIN content c ON a.content_id = c.id 
+      LEFT JOIN content_pillars cp ON c.pillar_id = cp.id
+      WHERE c.user_id = $1
+    `;
 
-    if (content.length === 0) {
-      return res.status(404).json({ error: 'Content not found' });
+    const params = [req.user.id];
+    let paramIndex = 2;
+
+    if (platform) {
+      query += ` AND a.platform = $${paramIndex}`;
+      params.push(platform);
+      paramIndex++;
     }
 
-    // Get analytics data
-    const [analytics] = await db.execute(`
-      SELECT date, platform, metric_type, value
-      FROM analytics_data 
-      WHERE content_id = ? AND date >= ?
-      ORDER BY date, platform, metric_type
-    `, [req.params.id, startDate.toISOString().split('T')[0]]);
+    if (metric_type) {
+      query += ` AND a.metric_type = $${paramIndex}`;
+      params.push(metric_type);
+      paramIndex++;
+    }
 
-    const item = content[0];
-    res.json({
-      content: {
-        ...item,
-        platforms: JSON.parse(item.platforms || '[]'),
-        hashtags: JSON.parse(item.hashtags || '[]'),
-        authorName: `${item.first_name} ${item.last_name}`
-      },
-      analytics,
-      timeRange
-    });
+    if (content_id) {
+      query += ` AND a.content_id = $${paramIndex}`;
+      params.push(content_id);
+      paramIndex++;
+    }
+
+    if (start_date) {
+      query += ` AND a.date_recorded >= $${paramIndex}`;
+      params.push(start_date);
+      paramIndex++;
+    }
+
+    if (end_date) {
+      query += ` AND a.date_recorded <= $${paramIndex}`;
+      params.push(end_date);
+      paramIndex++;
+    }
+
+    query += ' ORDER BY a.date_recorded DESC';
+
+    const result = await db.query(query, params);
+    res.json(result.rows);
   } catch (error) {
-    console.error('Content analytics error:', error);
-    res.status(500).json({ error: 'Internal server error' });
+    console.error('Error fetching analytics:', error);
+    res.status(500).json({ error: 'Failed to fetch analytics data' });
   }
 });
 
-// Get sentiment analysis data
-router.get('/sentiment', async (req, res) => {
+// Get sentiment analysis
+router.get('/sentiment', auth, async (req, res) => {
   try {
-    const { timeRange = '30d' } = req.query;
-    
-    // Mock sentiment data - in a real app this would come from social media APIs
-    const sentimentData = {
-      overall: {
+    const { timeframe = '30d' } = req.query;
+    const db = req.app.locals.db;
+
+    // This would integrate with a real sentiment analysis service
+    // For now, return mock data
+    const mockSentimentData = {
+      overall_sentiment: 0.75,
+      sentiment_breakdown: {
         positive: 65,
         neutral: 25,
         negative: 10
       },
-      trends: [
-        { date: '2024-01-01', positive: 60, neutral: 30, negative: 10 },
-        { date: '2024-01-02', positive: 65, neutral: 25, negative: 10 },
-        { date: '2024-01-03', positive: 70, neutral: 20, negative: 10 }
+      trending_topics: [
+        { topic: 'product launch', sentiment: 0.8, mentions: 45 },
+        { topic: 'customer service', sentiment: 0.6, mentions: 23 },
+        { topic: 'brand awareness', sentiment: 0.9, mentions: 67 }
       ],
-      mentions: [
-        { platform: 'Twitter', count: 150, sentiment: 'positive' },
-        { platform: 'Facebook', count: 89, sentiment: 'neutral' },
-        { platform: 'Instagram', count: 234, sentiment: 'positive' }
-      ]
+      timeframe
     };
 
-    res.json(sentimentData);
+    res.json(mockSentimentData);
   } catch (error) {
-    console.error('Sentiment analysis error:', error);
-    res.status(500).json({ error: 'Internal server error' });
+    console.error('Error fetching sentiment analysis:', error);
+    res.status(500).json({ error: 'Failed to fetch sentiment analysis' });
   }
 });
 
-// Get content performance predictions
-router.get('/predictions', async (req, res) => {
+// Get content predictions
+router.get('/predictions', auth, async (req, res) => {
   try {
-    // Mock prediction data - in a real app this would use ML models
-    const predictions = {
-      nextWeek: {
-        engagement: { predicted: 2500, confidence: 0.85 },
-        reach: { predicted: 15000, confidence: 0.78 },
-        impressions: { predicted: 45000, confidence: 0.82 }
+    const { content_type, platform } = req.query;
+    const db = req.app.locals.db;
+
+    // This would use ML to predict content performance
+    // For now, return mock predictions
+    const mockPredictions = {
+      predicted_engagement: {
+        likes: 150,
+        shares: 25,
+        comments: 40,
+        confidence: 0.82
       },
-      recommendations: [
-        {
-          type: 'timing',
-          message: 'Post on Tuesday at 2 PM for 23% higher engagement',
-          impact: 'high'
-        },
-        {
-          type: 'content',
-          message: 'Video content performs 45% better than images',
-          impact: 'medium'
-        },
-        {
-          type: 'hashtags',
-          message: 'Using 5-7 hashtags increases reach by 15%',
-          impact: 'medium'
-        }
+      optimal_posting_time: {
+        day: 'Tuesday',
+        hour: 14,
+        timezone: 'UTC'
+      },
+      content_suggestions: [
+        'Add trending hashtags',
+        'Include visual content',
+        'Ask a question to encourage engagement'
       ],
-      trending: [
-        { topic: '#SustainabilityTips', growth: '+125%' },
-        { topic: '#WorkFromHome', growth: '+89%' },
-        { topic: '#TechTrends', growth: '+67%' }
+      similar_content_performance: [
+        { id: 1, title: 'Similar post 1', engagement_score: 85 },
+        { id: 2, title: 'Similar post 2', engagement_score: 72 }
       ]
     };
 
-    res.json(predictions);
+    res.json(mockPredictions);
   } catch (error) {
-    console.error('Predictions error:', error);
-    res.status(500).json({ error: 'Internal server error' });
+    console.error('Error fetching predictions:', error);
+    res.status(500).json({ error: 'Failed to fetch predictions' });
   }
 });
 
-// Record analytics data (for webhook integration)
-router.post('/record', async (req, res) => {
+// Create analytics entry
+router.post('/', auth, async (req, res) => {
   try {
-    const { contentId, platform, metrics } = req.body;
+    const { content_id, platform, metric_type, metric_value, date_recorded, metadata } = req.body;
+    const db = req.app.locals.db;
 
-    // Validate content belongs to team
-    const [content] = await db.execute(
-      'SELECT id FROM content WHERE id = ? AND team_id = ?',
-      [contentId, req.user.teamId]
+    // Verify content belongs to user
+    const contentCheck = await db.query(
+      'SELECT id FROM content WHERE id = $1 AND user_id = $2',
+      [content_id, req.user.id]
     );
 
-    if (content.length === 0) {
+    if (contentCheck.rows.length === 0) {
       return res.status(404).json({ error: 'Content not found' });
     }
 
-    // Insert analytics data
-    const promises = Object.entries(metrics).map(([metricType, value]) => {
-      return db.execute(
-        'INSERT INTO analytics_data (content_id, platform, metric_type, value, date, team_id) VALUES (?, ?, ?, ?, CURDATE(), ?)',
-        [contentId, platform, metricType, value, req.user.teamId]
-      );
-    });
+    const result = await db.query(
+      `INSERT INTO analytics (content_id, platform, metric_type, metric_value, date_recorded, metadata, created_at) 
+       VALUES ($1, $2, $3, $4, $5, $6, NOW()) 
+       RETURNING *`,
+      [content_id, platform, metric_type, metric_value, date_recorded || new Date(), JSON.stringify(metadata || {})]
+    );
 
-    await Promise.all(promises);
-
-    res.json({ message: 'Analytics data recorded successfully' });
+    res.status(201).json(result.rows[0]);
   } catch (error) {
-    console.error('Record analytics error:', error);
-    res.status(500).json({ error: 'Internal server error' });
+    console.error('Error creating analytics entry:', error);
+    res.status(500).json({ error: 'Failed to create analytics entry' });
   }
 });
 
-export default router;
+// Export analytics data
+router.get('/export', auth, async (req, res) => {
+  try {
+    const { format = 'json', start_date, end_date } = req.query;
+    const db = req.app.locals.db;
+
+    let query = `
+      SELECT 
+        c.title,
+        c.platform,
+        c.published_date,
+        a.metric_type,
+        a.metric_value,
+        a.date_recorded,
+        cp.name as pillar_name
+      FROM analytics a
+      JOIN content c ON a.content_id = c.id
+      LEFT JOIN content_pillars cp ON c.pillar_id = cp.id
+      WHERE c.user_id = $1
+    `;
+
+    const params = [req.user.id];
+    let paramIndex = 2;
+
+    if (start_date) {
+      query += ` AND a.date_recorded >= $${paramIndex}`;
+      params.push(start_date);
+      paramIndex++;
+    }
+
+    if (end_date) {
+      query += ` AND a.date_recorded <= $${paramIndex}`;
+      params.push(end_date);
+      paramIndex++;
+    }
+
+    query += ' ORDER BY a.date_recorded DESC';
+
+    const result = await db.query(query, params);
+
+    if (format === 'csv') {
+      // Convert to CSV format
+      const csv = [
+        'Title,Platform,Published Date,Metric Type,Metric Value,Date Recorded,Pillar',
+        ...result.rows.map(row => 
+          `"${row.title}","${row.platform}","${row.published_date}","${row.metric_type}","${row.metric_value}","${row.date_recorded}","${row.pillar_name || ''}"`
+        )
+      ].join('\n');
+
+      res.setHeader('Content-Type', 'text/csv');
+      res.setHeader('Content-Disposition', 'attachment; filename="analytics-export.csv"');
+      return res.send(csv);
+    }
+
+    res.json({
+      data: result.rows,
+      exported_at: new Date().toISOString(),
+      total_records: result.rows.length
+    });
+  } catch (error) {
+    console.error('Error exporting analytics:', error);
+    res.status(500).json({ error: 'Failed to export analytics data' });
+  }
+});
+
+module.exports = router;
