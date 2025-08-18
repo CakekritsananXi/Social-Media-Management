@@ -6,14 +6,33 @@ const { Pool } = require('pg');
 const http = require('http');
 const WebSocketService = require('./services/websocket');
 
+// Performance optimization imports
+const { smartCompression } = require('./middleware/compression');
+const { cacheApiResponse, cacheUserData, cacheContentData, getCacheStats } = require('./middleware/cache');
+const { 
+  optimizeDbConnections, 
+  requestOptimization, 
+  memoryMonitoring, 
+  setupCluster, 
+  gracefulShutdown 
+} = require('./middleware/optimization');
+
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-// Database connection
+// Database connection with optimization
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL || 'postgresql://localhost:5432/social_media_db',
-  ssl: process.env.NODE_ENV === 'production' ? { rejectUnauthorized: false } : false
+  ssl: process.env.NODE_ENV === 'production' ? { rejectUnauthorized: false } : false,
+  // Connection pool optimization
+  max: 20, // Maximum number of connections
+  idleTimeoutMillis: 30000, // Close idle connections after 30 seconds
+  connectionTimeoutMillis: 2000, // Connection timeout
+  maxUses: 7500 // Maximum uses per connection
 });
+
+// Optimize database connections
+optimizeDbConnections(pool);
 
 // Test database connection
 pool.connect((err, client, release) => {
@@ -33,14 +52,20 @@ pool.connect((err, client, release) => {
 // Make pool available to routes
 app.locals.db = pool;
 
-// Middleware
+// Performance middleware
+app.use(requestOptimization);
+app.use(smartCompression);
+
+// Security middleware
 app.use(helmet());
 app.use(cors({
   origin: process.env.FRONTEND_URL || 'http://localhost:5173',
   credentials: true
 }));
+
+// Body parsing with limits
 app.use(express.json({ limit: '10mb' }));
-app.use(express.urlencoded({ extended: true }));
+app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
 // Rate limiting
 const limiter = rateLimit({
@@ -64,15 +89,15 @@ const taskRoutes = require('./routes/tasks.js');
 const goalRoutes = require('./routes/goals.js');
 const notificationRoutes = require('./routes/notifications.js');
 
-// Routes
+// Routes with caching
 app.use('/api/auth', authRoutes);
-app.use('/api/content', contentRoutes);
-app.use('/api/analytics', analyticsRoutes);
-app.use('/api/calendar', calendarRoutes);
-app.use('/api/collaboration', collaborationRoutes);
-app.use('/api/library', libraryRoutes);
-app.use('/api/strategy', strategyRoutes);
-app.use('/api/ai', aiRoutes);
+app.use('/api/content', cacheContentData, contentRoutes);
+app.use('/api/analytics', cacheApiResponse, analyticsRoutes);
+app.use('/api/calendar', cacheApiResponse, calendarRoutes);
+app.use('/api/collaboration', cacheUserData, collaborationRoutes);
+app.use('/api/library', cacheApiResponse, libraryRoutes);
+app.use('/api/strategy', cacheApiResponse, strategyRoutes);
+app.use('/api/ai', aiRoutes); // No caching for AI routes (dynamic content)
 app.use('/api/workflows', workflowRoutes);
 app.use('/api/tasks', taskRoutes);
 app.use('/api/goals', goalRoutes);
@@ -80,14 +105,30 @@ app.use('/api/notifications', notificationRoutes);
 const integrationsRoutes = require('./routes/integrations');
 app.use('/api/integrations', integrationsRoutes);
 
-// Health check endpoint
+// Health check endpoint with performance metrics
 app.get('/health', (req, res) => {
+  const memUsage = process.memoryUsage();
+  const uptime = process.uptime();
+  
   res.json({
     status: 'OK',
     timestamp: new Date().toISOString(),
     version: '1.0.0',
-    environment: process.env.NODE_ENV || 'development'
+    environment: process.env.NODE_ENV || 'development',
+    performance: {
+      uptime: `${Math.floor(uptime / 3600)}h ${Math.floor((uptime % 3600) / 60)}m`,
+      memory: {
+        rss: Math.round(memUsage.rss / 1024 / 1024),
+        heapTotal: Math.round(memUsage.heapTotal / 1024 / 1024),
+        heapUsed: Math.round(memUsage.heapUsed / 1024 / 1024)
+      }
+    }
   });
+});
+
+// Cache statistics endpoint
+app.get('/api/cache/stats', (req, res) => {
+  res.json(getCacheStats());
 });
 
 // API documentation endpoint
@@ -132,10 +173,21 @@ const wsService = new WebSocketService(server);
 // Make WebSocket service available to routes
 app.locals.wsService = wsService;
 
-// Start server
-server.listen(PORT, '0.0.0.0', () => {
-  console.log(`🚀 Server running on port ${PORT}`);
-  console.log(`📚 Health check: http://localhost:${PORT}/health`);
-  console.log(`📖 API info: http://localhost:${PORT}/api`);
-  console.log(`🔌 WebSocket server ready for real-time features`);
-});
+// Start memory monitoring
+memoryMonitoring();
+
+// Start server with cluster support
+const shouldStartServer = setupCluster(app, PORT);
+
+if (shouldStartServer) {
+  server.listen(PORT, '0.0.0.0', () => {
+    console.log(`🚀 Server running on port ${PORT}`);
+    console.log(`📚 Health check: http://localhost:${PORT}/health`);
+    console.log(`📖 API info: http://localhost:${PORT}/api`);
+    console.log(`🔌 WebSocket server ready for real-time features`);
+    console.log(`📊 Performance monitoring enabled`);
+  });
+
+  // Setup graceful shutdown
+  gracefulShutdown(server);
+}

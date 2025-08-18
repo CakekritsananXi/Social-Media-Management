@@ -14,6 +14,8 @@ import Collaboration from './pages/Collaboration';
 import Strategy from './pages/Strategy';
 import Settings from './pages/Settings';
 import ErrorBoundary from './components/ErrorBoundary';
+import ToastContainer from './components/ToastContainer';
+import PerformanceMonitor from './components/performance/PerformanceMonitor';
 
 function App() {
   return (
@@ -34,6 +36,8 @@ function App() {
                 <Route path="/settings" element={<Settings />} />
               </Routes>
             </main>
+            <ToastContainer />
+            <PerformanceMonitor />
           </div>
         </ErrorBoundary>
       </Router>
