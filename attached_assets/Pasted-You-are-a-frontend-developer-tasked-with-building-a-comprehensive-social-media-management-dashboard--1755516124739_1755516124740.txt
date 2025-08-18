@@ -1,0 +1,51 @@
+You are a frontend developer tasked with building a comprehensive social media management dashboard. Your goal is to create a modern, responsive single-page application with multiple interconnected components.
+
+**Project Requirements:**
+
+**1. Application Layout & Navigation (Priority: High)**
+- Implement application using Next.js or equivalent routing solution)
+- Create a persistent side navigation component with the following menu items:
+  - Dashboard (main overview page)
+  - Social Media Management
+  - Content Calendar
+  - Analytics
+  - Collaboration & Projects
+  - Asset Library
+- Ensure smooth navigation between sections without page reloads
+- Implement active state indicators for current page/section
+
+**2. Component Design & Styling (Priority: Medium)**
+- Use Tailwind CSS as the primary styling framework
+- Integrate shadcn/ui components for consistent design patterns
+- Build the following key components with modern, professional styling:
+  - **Navigation Bar**: Clean, intuitive design with proper spacing and typography
+  - **Activity Feed**: Scrollable feed with proper item separation and hover states
+  - **Content Editor**: Rich text editor with formatting tools and preview functionality
+  - **Calendar View**: Interactive calendar with event display and date navigation
+  - **Analytics Charts**: Data visualization components (charts, graphs, metrics cards)
+- Ensure full responsiveness across desktop, tablet, and mobile devices
+- Maintain consistent color scheme, typography, and spacing throughout the application
+- Implement proper loading states, hover effects, and micro-interactions
+
+**3. Backend Integration (Priority: High)**
+- Connect all frontend components to corresponding backend API endpoints
+- Implement proper API call patterns using fetch/axios or similar HTTP client
+- Add comprehensive error handling for failed API requests with user-friendly error messages
+- Create loading states for all data-fetching operations (spinners, skeleton screens, etc.)
+- Implement proper data flow and state management between components
+- Ensure graceful degradation when backend services are unavailable
+
+**Technical Specifications:**
+- Use modern React patterns (hooks, functional components)
+- Implement proper TypeScript types if using TypeScript
+- Follow accessibility best practices (ARIA labels, keyboard navigation, screen reader support)
+- Optimize for performance (lazy loading, code splitting where appropriate)
+- Include proper error boundaries for component-level error handling
+
+**Deliverables:**
+- Fully functional single-page application with all specified components
+- Responsive design that works seamlessly across all device sizes
+- Integrated backend connectivity with proper error handling and loading states
+- Clean, maintainable code following React best practices
+
+Provide a step-by-step implementation plan and begin development, focusing on creating a polished, production-ready social media management dashboard.
