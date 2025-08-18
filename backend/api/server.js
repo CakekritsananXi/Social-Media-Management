@@ -59,7 +59,9 @@ const collaborationRoutes = require('./routes/collaboration.js');
 const libraryRoutes = require('./routes/library.js');
 const strategyRoutes = require('./routes/strategy.js');
 const aiRoutes = require('./routes/ai.js');
-const workflowRoutes = require('./routes/workflows');
+const workflowRoutes = require('./routes/workflows.js');
+const taskRoutes = require('./routes/tasks.js');
+const goalRoutes = require('./routes/goals.js');
 
 // Routes
 app.use('/api/auth', authRoutes);
@@ -71,11 +73,13 @@ app.use('/api/library', libraryRoutes);
 app.use('/api/strategy', strategyRoutes);
 app.use('/api/ai', aiRoutes);
 app.use('/api/workflows', workflowRoutes);
+app.use('/api/tasks', taskRoutes);
+app.use('/api/goals', goalRoutes);
 
 // Health check endpoint
 app.get('/health', (req, res) => {
-  res.json({ 
-    status: 'OK', 
+  res.json({
+    status: 'OK',
     timestamp: new Date().toISOString(),
     version: '1.0.0',
     environment: process.env.NODE_ENV || 'development'
@@ -89,13 +93,16 @@ app.get('/api', (req, res) => {
     version: '1.0.0',
     endpoints: {
       auth: '/api/auth',
-      content: '/api/content', 
+      content: '/api/content',
       analytics: '/api/analytics',
       calendar: '/api/calendar',
       collaboration: '/api/collaboration',
       library: '/api/library',
       strategy: '/api/strategy',
-      ai: '/api/ai'
+      ai: '/api/ai',
+      workflows: '/api/workflows',
+      tasks: '/api/tasks',
+      goals: '/api/goals'
     }
   });
 });
@@ -103,7 +110,7 @@ app.get('/api', (req, res) => {
 // Error handling middleware
 app.use((error, req, res, next) => {
   console.error('❌ Server Error:', error);
-  res.status(500).json({ 
+  res.status(500).json({
     error: 'Internal server error',
     message: process.env.NODE_ENV === 'development' ? error.message : 'Something went wrong'
   });

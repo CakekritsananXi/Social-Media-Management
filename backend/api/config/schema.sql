@@ -228,6 +228,65 @@ CREATE TABLE IF NOT EXISTS workflow_tasks (
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
+-- Workflow assignments table
+CREATE TABLE workflow_assignments (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    workflow_id INT,
+    user_id INT,
+    assigned_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (workflow_id) REFERENCES workflows(id) ON DELETE CASCADE,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+-- Tasks table
+CREATE TABLE tasks (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    title VARCHAR(255) NOT NULL,
+    description TEXT,
+    priority ENUM('low', 'medium', 'high') DEFAULT 'medium',
+    status ENUM('todo', 'in-progress', 'completed', 'blocked') DEFAULT 'todo',
+    assignee VARCHAR(255),
+    deadline DATE,
+    category VARCHAR(100),
+    estimated_hours INT DEFAULT 0,
+    actual_hours INT DEFAULT 0,
+    tags JSON,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
+-- Goals table
+CREATE TABLE goals (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    title VARCHAR(255) NOT NULL,
+    description TEXT,
+    target_value INT NOT NULL,
+    current_value INT DEFAULT 0,
+    unit VARCHAR(50),
+    start_date DATE,
+    end_date DATE,
+    category VARCHAR(100),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
+-- Milestones table
+CREATE TABLE milestones (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    goal_id INT,
+    title VARCHAR(255) NOT NULL,
+    description TEXT,
+    target_date DATE,
+    completed_date DATE,
+    progress INT DEFAULT 0,
+    status ENUM('pending', 'in-progress', 'completed', 'overdue') DEFAULT 'pending',
+    category VARCHAR(100),
+    dependencies JSON,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (goal_id) REFERENCES goals(id) ON DELETE CASCADE
+);
+
 -- Add indexes for better performance
 CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
 CREATE INDEX IF NOT EXISTS idx_team_members_user_id ON team_members(user_id);
@@ -250,3 +309,8 @@ CREATE INDEX IF NOT EXISTS idx_content_briefs_user_id ON content_briefs(user_id)
 CREATE INDEX IF NOT EXISTS idx_ideas_user_id ON ideas(user_id);
 CREATE INDEX IF NOT EXISTS idx_workflows_user_id ON workflows(user_id);
 CREATE INDEX IF NOT EXISTS idx_workflow_tasks_status ON workflow_tasks(status);
+CREATE INDEX IF NOT EXISTS idx_tasks_assignee ON tasks(assignee);
+CREATE INDEX IF NOT EXISTS idx_tasks_status ON tasks(status);
+CREATE INDEX IF NOT EXISTS idx_goals_category ON goals(category);
+CREATE INDEX IF NOT EXISTS idx_milestones_goal_id ON milestones(goal_id);
+CREATE INDEX IF NOT EXISTS idx_milestones_status ON milestones(status);

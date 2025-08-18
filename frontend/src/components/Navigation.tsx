@@ -21,6 +21,7 @@ const Navigation = () => {
     { path: '/calendar', icon: Calendar, label: 'Calendar' },
     { path: '/ideation', icon: Lightbulb, label: 'Ideation' },
     { path: '/strategy', icon: Target, label: 'Strategy' },
+    { path: '/tracking', icon: Target, label: 'Tracking' },
     { path: '/library', icon: FolderOpen, label: 'Library' },
     { path: '/analytics', icon: BarChart3, label: 'Analytics' },
     { path: '/collaboration', icon: Users, label: 'Team' },
@@ -36,7 +37,7 @@ const Navigation = () => {
             </div>
             <span className="text-lg sm:text-xl font-semibold text-neutral-800">ContentFlow</span>
           </div>
-          
+
           {/* Desktop Navigation */}
           <div className="hidden md:flex space-x-1">
             {navItems.map(({ path, icon: Icon, label }) => (
@@ -56,7 +57,7 @@ const Navigation = () => {
               </NavLink>
             ))}
           </div>
-          
+
           {/* Mobile Menu Button */}
           <div className="md:hidden">
             <button
@@ -74,7 +75,7 @@ const Navigation = () => {
             </button>
           </div>
         </div>
-        
+
         {/* Mobile Navigation Menu */}
         {isMobileMenuOpen && (
           <div className="md:hidden border-t border-neutral-200/50 bg-white/95 backdrop-blur-sm">

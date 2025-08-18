@@ -6,7 +6,7 @@ import Navigation from './components/Navigation';
 import Dashboard from './pages/Dashboard';
 import Calendar from './pages/Calendar';
 import Ideation from './pages/Ideation';
-import Strategy from './pages/Strategy';
+import Tracking from './pages/Tracking';
 import Library from './pages/Library';
 import Analytics from './pages/Analytics';
 import Collaboration from './pages/Collaboration';
@@ -24,7 +24,7 @@ function App() {
                 <Route path="/" element={<Dashboard />} />
                 <Route path="/calendar" element={<Calendar />} />
                 <Route path="/ideation" element={<Ideation />} />
-                <Route path="/strategy" element={<Strategy />} />
+                <Route path="/tracking" element={<Tracking />} />
                 <Route path="/library" element={<Library />} />
                 <Route path="/analytics" element={<Analytics />} />
                 <Route path="/collaboration" element={<Collaboration />} />
