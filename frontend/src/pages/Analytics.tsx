@@ -1,18 +1,28 @@
 import React, { useState } from 'react';
-import { TrendingUp, BarChart3, Calendar, Download } from 'lucide-react';
+import { TrendingUp, BarChart3, Calendar, Download, Heart, Target } from 'lucide-react';
 import MetricsOverview from '../components/analytics/MetricsOverview';
 import ContentPerformance from '../components/analytics/ContentPerformance';
 import ChannelAnalytics from '../components/analytics/ChannelAnalytics';
 import PlanningInsights from '../components/analytics/PlanningInsights';
+import SentimentAnalysis from '../components/analytics/SentimentAnalysis';
+import ContentPredictor from '../components/analytics/ContentPredictor';
 
 const Analytics = () => {
-  const [timeRange, setTimeRange] = useState('30d');
+  const [timeRange, setTimeRange] = useState('7days');
+  const [activeTab, setActiveTab] = useState('overview');
 
   const timeRanges = [
-    { value: '7d', label: 'Last 7 days' },
-    { value: '30d', label: 'Last 30 days' },
-    { value: '90d', label: 'Last 3 months' },
-    { value: '1y', label: 'Last year' },
+    { value: '24hours', label: 'Last 24 Hours' },
+    { value: '7days', label: 'Last 7 Days' },
+    { value: '30days', label: 'Last 30 Days' },
+    { value: '90days', label: 'Last 3 Months' },
+  ];
+
+  const tabs = [
+    { id: 'overview', label: 'Overview', icon: BarChart3 },
+    { id: 'performance', label: 'Performance', icon: TrendingUp },
+    { id: 'sentiment', label: 'Sentiment', icon: Heart },
+    { id: 'predictor', label: 'Predictor', icon: Target },
   ];
 
   const handleExport = () => {
@@ -27,7 +37,7 @@ const Analytics = () => {
           <h1 className="text-3xl font-bold text-neutral-900 mb-2">Content Analytics</h1>
           <p className="text-neutral-600">Track performance and gain insights for better content planning</p>
         </div>
-        
+
         <div className="flex items-center space-x-3">
           <select
             value={timeRange}
@@ -40,7 +50,7 @@ const Analytics = () => {
               </option>
             ))}
           </select>
-          
+
           <button 
             onClick={handleExport}
             className="px-4 py-2 border border-neutral-200 rounded-xl font-medium text-neutral-700 hover:bg-neutral-50 transition-colors duration-200 flex items-center space-x-2"
@@ -51,20 +61,60 @@ const Analytics = () => {
         </div>
       </div>
 
-      {/* Metrics Overview */}
-      <MetricsOverview timeRange={timeRange} />
+      {/* Analytics Tabs */}
+      <div className="flex space-x-1 mb-8 bg-neutral-100 rounded-xl p-1">
+        {tabs.map((tab) => {
+          const Icon = tab.icon;
+          return (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              className={`flex items-center space-x-2 px-4 py-3 rounded-lg font-medium transition-all duration-200 flex-1 justify-center ${
+                activeTab === tab.id
+                  ? 'bg-white text-sage shadow-soft'
+                  : 'text-neutral-600 hover:text-neutral-900'
+              }`}
+            >
+              <Icon className="w-4 h-4" />
+              <span className="hidden sm:inline">{tab.label}</span>
+            </button>
+          );
+        })}
+      </div>
 
-      {/* Main Analytics */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mt-8">
-        <div className="lg:col-span-2 space-y-8">
+      {/* Tab Content */}
+      {activeTab === 'overview' && (
+        <>
+          <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 mb-8">
+            <div className="xl:col-span-2">
+              <MetricsOverview timeRange={timeRange} />
+            </div>
+            <div>
+              <PlanningInsights />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+            <ContentPerformance />
+            <ChannelAnalytics />
+          </div>
+        </>
+      )}
+
+      {activeTab === 'performance' && (
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
           <ContentPerformance />
           <ChannelAnalytics />
         </div>
-        
-        <div>
-          <PlanningInsights />
-        </div>
-      </div>
+      )}
+
+      {activeTab === 'sentiment' && (
+        <SentimentAnalysis />
+      )}
+
+      {activeTab === 'predictor' && (
+        <ContentPredictor />
+      )}
     </div>
   );
 };

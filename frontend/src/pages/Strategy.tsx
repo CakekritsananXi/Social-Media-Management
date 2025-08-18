@@ -1,15 +1,45 @@
-import React from 'react';
-import { Target, FileText, TrendingUp, Users } from 'lucide-react';
+import React, { useState } from 'react';
+import { Target, FileText, TrendingUp, Users, Sparkles } from 'lucide-react';
 import ContentPillarsStrategy from '../components/strategy/ContentPillarsStrategy';
 import ContentBriefs from '../components/strategy/ContentBriefs';
 import StrategicGoals from '../components/strategy/StrategicGoals';
+import AIContentGenerator from '../components/content/AIContentGenerator';
 
 const Strategy = () => {
+  const [activeView, setActiveView] = useState('pillars');
+  const [showAIGenerator, setShowAIGenerator] = useState(false);
+
   return (
     <div className="max-w-7xl mx-auto px-6 py-8">
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-neutral-900 mb-2">Content Strategy</h1>
-        <p className="text-neutral-600">Define your strategic approach and create comprehensive content plans</p>
+      <div className="mb-8 flex justify-between items-center">
+        <div>
+          <h1 className="text-3xl font-bold text-neutral-900 mb-2">Content Strategy</h1>
+          <p className="text-neutral-600">Define your strategic approach and create comprehensive content plans</p>
+        </div>
+        <div className="flex items-center space-x-3">
+          <select
+            value={activeView}
+            onChange={(e) => setActiveView(e.target.value)}
+            className="px-4 py-2 border border-neutral-200 rounded-xl font-medium text-neutral-700 focus:ring-2 focus:ring-sage/20 focus:border-sage transition-all duration-200"
+          >
+            <option value="pillars">Content Pillars</option>
+            <option value="goals">Strategic Goals</option>
+            <option value="briefs">Content Briefs</option>
+          </select>
+
+          <button 
+            onClick={() => setShowAIGenerator(true)}
+            className="bg-gradient-to-r from-purple-500 to-blue-500 text-white px-4 py-2 rounded-xl font-medium hover:from-purple-600 hover:to-blue-600 transition-all duration-200 flex items-center space-x-2 shadow-soft"
+          >
+            <Sparkles className="w-4 h-4" />
+            <span>AI Generator</span>
+          </button>
+
+          <button className="bg-sage text-white px-4 py-2 rounded-xl font-medium hover:bg-sage/90 transition-colors duration-200 flex items-center space-x-2 shadow-soft">
+            <Plus className="w-4 h-4" />
+            <span>New Strategy</span>
+          </button>
+        </div>
       </div>
 
       {/* Strategy Overview */}
@@ -50,14 +80,25 @@ const Strategy = () => {
       {/* Main Content */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <div className="lg:col-span-2 space-y-8">
-          <ContentBriefs />
-          <ContentPillarsStrategy />
+          {activeView === 'pillars' && <ContentPillarsStrategy />}
+          {activeView === 'goals' && <StrategicGoals />}
+          {activeView === 'briefs' && <ContentBriefs />}
         </div>
-        
+
         <div>
           <StrategicGoals />
         </div>
       </div>
+
+      {showAIGenerator && (
+        <AIContentGenerator
+          onClose={() => setShowAIGenerator(false)}
+          onGenerate={(content) => {
+            console.log('Generated content:', content);
+            // Handle the generated content here
+          }}
+        />
+      )}
     </div>
   );
 };
