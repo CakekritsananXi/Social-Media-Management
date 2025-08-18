@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const auth = require('../middleware/auth.js');
+const auth = require('../middleware/auth');
 
 // Get calendar events
 router.get('/events', auth, async (req, res) => {

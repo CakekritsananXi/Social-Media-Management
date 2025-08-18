@@ -30,9 +30,7 @@ function App() {
                 <Route path="/strategy" element={<Strategy />} />
                 <Route path="/tracking" element={<Tracking />} />
                 <Route path="/integrations" element={<Integrations />} />
-                <Route path="/library" element={<Library />} />
-                <Route path="/analytics" element={<Analytics />} />
-                <Route path="/collaboration" element={<Collaboration />} />
+                <Route path="/strategy" element={<Strategy />} />
                 <Route path="/settings" element={<Settings />} />
               </Routes>
             </main>

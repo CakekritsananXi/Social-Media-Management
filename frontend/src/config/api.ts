@@ -60,8 +60,8 @@ export const API_ENDPOINTS = {
   // Authentication
   auth: {
     login: '/auth/login',
-    logout: '/auth/logout',
     register: '/auth/register',
+    logout: '/auth/logout',
     profile: '/auth/profile'
   },
 
