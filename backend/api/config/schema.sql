@@ -287,6 +287,66 @@ CREATE TABLE milestones (
     FOREIGN KEY (goal_id) REFERENCES goals(id) ON DELETE CASCADE
 );
 
+-- Content templates table
+CREATE TABLE IF NOT EXISTS content_templates (
+  id SERIAL PRIMARY KEY,
+  name VARCHAR(255) NOT NULL,
+  description TEXT,
+  category VARCHAR(100) DEFAULT 'general',
+  content TEXT NOT NULL,
+  platforms JSON,
+  tags JSON,
+  is_public BOOLEAN DEFAULT false,
+  usage_count INTEGER DEFAULT 0,
+  created_by INTEGER REFERENCES users(id),
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Content series table
+CREATE TABLE IF NOT EXISTS content_series (
+  id SERIAL PRIMARY KEY,
+  name VARCHAR(255) NOT NULL,
+  description TEXT,
+  start_date DATE,
+  end_date DATE,
+  platforms JSON,
+  status VARCHAR(50) DEFAULT 'draft',
+  user_id INTEGER REFERENCES users(id),
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Campaigns table
+CREATE TABLE IF NOT EXISTS campaigns (
+  id SERIAL PRIMARY KEY,
+  name VARCHAR(255) NOT NULL,
+  type VARCHAR(100),
+  start_date DATE,
+  end_date DATE,
+  user_id INTEGER REFERENCES users(id),
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Campaign milestones table
+CREATE TABLE IF NOT EXISTS campaign_milestones (
+  id SERIAL PRIMARY KEY,
+  campaign_id INTEGER REFERENCES campaigns(id),
+  name VARCHAR(255) NOT NULL,
+  milestone_date DATE,
+  completed BOOLEAN DEFAULT false,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Campaign resources table
+CREATE TABLE IF NOT EXISTS campaign_resources (
+  id SERIAL PRIMARY KEY,
+  campaign_id INTEGER REFERENCES campaigns(id),
+  name VARCHAR(255) NOT NULL,
+  type VARCHAR(100),
+  assignee VARCHAR(255),
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
 -- Add indexes for better performance
 CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
 CREATE INDEX IF NOT EXISTS idx_team_members_user_id ON team_members(user_id);

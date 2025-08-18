@@ -354,3 +354,126 @@ router.get('/:id/analytics', authenticateToken, async (req, res) => {
 });
 
 export default router;
+// Get content templates
+router.get('/templates', authenticateToken, async (req, res) => {
+  try {
+    const { category, tags, isPublic } = req.query;
+    const db = req.app.locals.db;
+
+    let query = `
+      SELECT ct.*, u.username as created_by_name
+      FROM content_templates ct
+      LEFT JOIN users u ON ct.created_by = u.id
+      WHERE (ct.is_public = true OR ct.created_by = $1)
+    `;
+    
+    const params = [req.user.id];
+    let paramIndex = 2;
+
+    if (category) {
+      query += ` AND ct.category = $${paramIndex}`;
+      params.push(category);
+      paramIndex++;
+    }
+
+    if (isPublic !== undefined) {
+      query += ` AND ct.is_public = $${paramIndex}`;
+      params.push(isPublic === 'true');
+      paramIndex++;
+    }
+
+    query += ' ORDER BY ct.created_at DESC';
+
+    const result = await db.query(query, params);
+    res.json(result.rows);
+  } catch (error) {
+    console.error('Error fetching content templates:', error);
+    res.status(500).json({ error: 'Failed to fetch content templates' });
+  }
+});
+
+// Create content template
+router.post('/templates', authenticateToken, async (req, res) => {
+  try {
+    const { 
+      name, 
+      description, 
+      category, 
+      content, 
+      platforms, 
+      tags, 
+      isPublic 
+    } = req.body;
+    const db = req.app.locals.db;
+
+    if (!name || !content) {
+      return res.status(400).json({ error: 'Name and content are required' });
+    }
+
+    const result = await db.query(
+      `INSERT INTO content_templates 
+       (name, description, category, content, platforms, tags, is_public, created_by, created_at, updated_at) 
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW(), NOW()) 
+       RETURNING *`,
+      [
+        name,
+        description || '',
+        category || 'general',
+        content,
+        JSON.stringify(platforms || []),
+        JSON.stringify(tags || []),
+        isPublic || false,
+        req.user.id
+      ]
+    );
+
+    res.status(201).json(result.rows[0]);
+  } catch (error) {
+    console.error('Error creating content template:', error);
+    res.status(500).json({ error: 'Failed to create content template' });
+  }
+});
+
+// Use content template
+router.post('/templates/use', authenticateToken, async (req, res) => {
+  try {
+    const { templateId } = req.body;
+    const db = req.app.locals.db;
+
+    if (!templateId) {
+      return res.status(400).json({ error: 'Template ID is required' });
+    }
+
+    // Get template
+    const templateResult = await db.query(
+      'SELECT * FROM content_templates WHERE id = $1 AND (is_public = true OR created_by = $2)',
+      [templateId, req.user.id]
+    );
+
+    if (templateResult.rows.length === 0) {
+      return res.status(404).json({ error: 'Template not found' });
+    }
+
+    const template = templateResult.rows[0];
+
+    // Update usage count
+    await db.query(
+      'UPDATE content_templates SET usage_count = usage_count + 1 WHERE id = $1',
+      [templateId]
+    );
+
+    res.json({
+      message: 'Template ready to use',
+      template: {
+        id: template.id,
+        name: template.name,
+        content: template.content,
+        platforms: JSON.parse(template.platforms || '[]'),
+        tags: JSON.parse(template.tags || '[]')
+      }
+    });
+  } catch (error) {
+    console.error('Error using content template:', error);
+    res.status(500).json({ error: 'Failed to use content template' });
+  }
+});

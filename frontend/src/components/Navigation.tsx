@@ -9,7 +9,9 @@ import {
   BarChart3, 
   Users, 
   Home,
-  PenTool
+  PenTool,
+  CheckSquare,
+  Settings
 } from 'lucide-react';
 
 const Navigation = () => {
@@ -21,10 +23,11 @@ const Navigation = () => {
     { path: '/calendar', icon: Calendar, label: 'Calendar' },
     { path: '/ideation', icon: Lightbulb, label: 'Ideation' },
     { path: '/strategy', icon: Target, label: 'Strategy' },
-    { path: '/tracking', icon: Target, label: 'Tracking' },
+    { path: '/tracking', icon: CheckSquare, label: 'Tracking' },
     { path: '/library', icon: FolderOpen, label: 'Library' },
     { path: '/analytics', icon: BarChart3, label: 'Analytics' },
     { path: '/collaboration', icon: Users, label: 'Team' },
+    { path: '/integrations', icon: Settings, label: 'Integrations' },
   ];
 
   return (

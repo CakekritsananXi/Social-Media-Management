@@ -5,11 +5,12 @@ import ChannelAnalytics from '../components/analytics/ChannelAnalytics';
 import PlanningInsights from '../components/analytics/PlanningInsights';
 import SentimentAnalysis from '../components/analytics/SentimentAnalysis';
 import ContentPredictor from '../components/analytics/ContentPredictor';
+import RealTimeSentiment from '../components/analytics/RealTimeSentiment';
 import ErrorBoundary from '../components/ErrorBoundary';
 import ErrorDisplay from '../components/ErrorDisplay';
 import LoadingSpinner from '../components/LoadingSpinner';
 import { CardSkeleton } from '../components/SkeletonLoader';
-import { Download, Calendar, Filter } from 'lucide-react';
+import { Download, Calendar, Filter, TrendingUp, Heart, Target } from 'lucide-react';
 import { useApi } from '../hooks/useApi';
 
 const Analytics = () => {
