@@ -75,6 +75,7 @@ app.use('/api/ai', aiRoutes);
 app.use('/api/workflows', workflowRoutes);
 app.use('/api/tasks', taskRoutes);
 app.use('/api/goals', goalRoutes);
+app.use('/api/integrations', require('./routes/integrations'));
 
 // Health check endpoint
 app.get('/health', (req, res) => {

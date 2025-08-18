@@ -175,10 +175,10 @@ class ApiClient {
   }
 }
 
-const apiClient = new ApiClient(API_BASE_URL);
+const api = new ApiClient(API_BASE_URL);
 
 // Add authentication interceptor
-apiClient.addRequestInterceptor((config) => {
+api.addRequestInterceptor((config) => {
   const token = localStorage.getItem('authToken');
   if (token) {
     config.headers = {
@@ -189,4 +189,4 @@ apiClient.addRequestInterceptor((config) => {
   return config;
 });
 
-export { apiClient as ApiClient };
+export { api as apiClient };

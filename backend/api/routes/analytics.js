@@ -1,9 +1,9 @@
 const express = require('express');
 const router = express.Router();
-const auth = require('../middleware/auth');
+const { authenticateToken } = require('../middleware/auth');
 
 // Get analytics overview
-router.get('/overview', auth, async (req, res) => {
+router.get('/overview', authenticateToken, async (req, res) => {
   try {
     const { timeframe = '30d' } = req.query;
     const db = req.app.locals.db;
@@ -67,7 +67,7 @@ router.get('/overview', auth, async (req, res) => {
 });
 
 // Get detailed analytics data
-router.get('/', auth, async (req, res) => {
+router.get('/', authenticateToken, async (req, res) => {
   try {
     const { platform, metric_type, start_date, end_date, content_id } = req.query;
     const db = req.app.locals.db;
@@ -129,37 +129,81 @@ router.get('/', auth, async (req, res) => {
 });
 
 // Get sentiment analysis
-router.get('/sentiment', auth, async (req, res) => {
+router.get('/sentiment', authenticateToken, async (req, res) => {
   try {
     const { timeframe = '30d' } = req.query;
-    const db = req.app.locals.db;
+    const SentimentService = require('../services/sentimentService');
+    const sentimentService = new SentimentService();
 
-    // This would integrate with a real sentiment analysis service
-    // For now, return mock data
-    const mockSentimentData = {
-      overall_sentiment: 0.75,
-      sentiment_breakdown: {
-        positive: 65,
-        neutral: 25,
-        negative: 10
-      },
-      trending_topics: [
-        { topic: 'product launch', sentiment: 0.8, mentions: 45 },
-        { topic: 'customer service', sentiment: 0.6, mentions: 23 },
-        { topic: 'brand awareness', sentiment: 0.9, mentions: 67 }
-      ],
-      timeframe
-    };
-
-    res.json(mockSentimentData);
+    const sentimentData = await sentimentService.analyzeTrends(timeframe);
+    res.json(sentimentData);
   } catch (error) {
     console.error('Error fetching sentiment analysis:', error);
     res.status(500).json({ error: 'Failed to fetch sentiment analysis' });
   }
 });
 
+// Monitor brand mentions
+router.get('/sentiment/mentions', authenticateToken, async (req, res) => {
+  try {
+    const { brand, platforms } = req.query;
+    const SentimentService = require('../services/sentimentService');
+    const sentimentService = new SentimentService();
+
+    if (!brand) {
+      return res.status(400).json({ error: 'Brand name is required' });
+    }
+
+    const platformArray = platforms ? platforms.split(',') : ['twitter', 'facebook', 'linkedin'];
+    const mentions = await sentimentService.monitorBrandMentions(brand, platformArray);
+    
+    res.json(mentions);
+  } catch (error) {
+    console.error('Error monitoring brand mentions:', error);
+    res.status(500).json({ error: 'Failed to monitor brand mentions' });
+  }
+});
+
+// Track competitor sentiment
+router.get('/sentiment/competitors', authenticateToken, async (req, res) => {
+  try {
+    const { competitors, timeframe = '24h' } = req.query;
+    const SentimentService = require('../services/sentimentService');
+    const sentimentService = new SentimentService();
+
+    if (!competitors) {
+      return res.status(400).json({ error: 'Competitors list is required' });
+    }
+
+    const competitorArray = JSON.parse(competitors);
+    const competitorData = await sentimentService.trackCompetitorSentiment(competitorArray, timeframe);
+    
+    res.json(competitorData);
+  } catch (error) {
+    console.error('Error tracking competitor sentiment:', error);
+    res.status(500).json({ error: 'Failed to track competitor sentiment' });
+  }
+});
+
+// Crisis detection
+router.get('/sentiment/alerts', authenticateToken, async (req, res) => {
+  try {
+    const SentimentService = require('../services/sentimentService');
+    const sentimentService = new SentimentService();
+
+    // Get recent mentions (this would come from your mentions database)
+    const recentMentions = []; // Mock data
+    const alerts = await sentimentService.detectCrisis(recentMentions);
+    
+    res.json({ alerts });
+  } catch (error) {
+    console.error('Error detecting crisis:', error);
+    res.status(500).json({ error: 'Failed to detect crisis' });
+  }
+});
+
 // Get content predictions
-router.get('/predictions', auth, async (req, res) => {
+router.get('/predictions', authenticateToken, async (req, res) => {
   try {
     const { content_type, platform } = req.query;
     const db = req.app.locals.db;
@@ -197,7 +241,7 @@ router.get('/predictions', auth, async (req, res) => {
 });
 
 // Create analytics entry
-router.post('/', auth, async (req, res) => {
+router.post('/', authenticateToken, async (req, res) => {
   try {
     const { content_id, platform, metric_type, metric_value, date_recorded, metadata } = req.body;
     const db = req.app.locals.db;
@@ -227,7 +271,7 @@ router.post('/', auth, async (req, res) => {
 });
 
 // Export analytics data
-router.get('/export', auth, async (req, res) => {
+router.get('/export', authenticateToken, async (req, res) => {
   try {
     const { format = 'json', start_date, end_date } = req.query;
     const db = req.app.locals.db;
